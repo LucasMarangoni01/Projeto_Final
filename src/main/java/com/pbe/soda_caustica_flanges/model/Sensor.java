@@ -18,7 +18,7 @@ public class Sensor {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "codigo_identificacao", nullable = false, length = 60)
+    @Column(name = "codigo_identificacao", nullable = false, updatable = false, length = 60)
     private String codigoIdentificacao;
 
     @Enumerated(EnumType.STRING)
