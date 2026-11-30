@@ -86,9 +86,12 @@ public class HomeController {
                 ? List.of()
                 : sensorRepository.findByFlange_IdIn(idsFlanges);
 
-        Map<Long, List<Sensor>> sensoresPorFlange = sensoresDoPainel.stream()
-                .filter(sensor -> sensor.getFlange() != null)
-                .collect(Collectors.groupingBy(sensor -> sensor.getFlange().getId()));
+        Map<Long, List<Sensor>> sensoresPorFlange = new HashMap<>();
+        for (Sensor sensor : sensoresDoPainel) {
+            for (Flange f : sensor.getFlangesVinculadas()) {
+                sensoresPorFlange.computeIfAbsent(f.getId(), id -> new java.util.ArrayList<>()).add(sensor);
+            }
+        }
 
         // Usar a leitura do próprio sensor instalado, não uma leitura legada
         // de outro dispositivo que tenha sido vinculado à mesma flange.

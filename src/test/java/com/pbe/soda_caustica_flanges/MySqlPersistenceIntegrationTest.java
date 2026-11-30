@@ -186,7 +186,10 @@ class MySqlPersistenceIntegrationTest {
         sem.setUnidade(unidade);
         Flange salvoSem = vinculos.salvar(sem, "");
         assertEquals(0, sensores.countByFlange_Id(salvoSem.getId()));
-        assertThrows(IllegalArgumentException.class, () -> vinculos.salvar(salvoSem, livre.getId().toString()));
+        vinculos.salvar(salvoSem, livre.getId().toString());
+        assertEquals(1, sensores.countByFlange_Id(salvoSem.getId()));
+        assertEquals(1, sensores.countByFlange_Id(novo.getId()));
+        assertEquals(1, sensores.findByFlange_IdIn(List.of(novo.getId(), salvoSem.getId())).size());
         assertEquals(novo.getId(), livre.getFlange().getId());
     }
 
@@ -275,7 +278,7 @@ class MySqlPersistenceIntegrationTest {
     }
 
     @Test
-    void opcoesMostramSensoresOcupadosESensoresDisponiveisAposDesvincular() {
+    void sensorCompartilhadoPreservaVinculosEInstalacaoAoDesvincular() {
         Unidade unidade = unidades.save(new Unidade("Inventário consulta", "Laboratório", true));
         Flange a = criarFlange(unidade, "F-OPCAO-A");
         Flange b = criarFlange(unidade, "F-OPCAO-B");
@@ -286,8 +289,16 @@ class MySqlPersistenceIntegrationTest {
         Long id = sensor.getId();
         vinculos.salvar(a, id.toString(), true);
         var ocupado = vinculos.opcoes(b.getId()).stream().filter(o -> o.id().equals(id)).findFirst().orElseThrow();
-        assertFalse(ocupado.selecionavel());
-        assertTrue(ocupado.situacao().contains("F-OPCAO-A"));
+        assertTrue(ocupado.selecionavel());
+        assertTrue(ocupado.situacao().contains("compartilhamento"));
+        vinculos.salvar(b, id.toString(), true);
+        vinculos.salvar(b, id.toString(), true);
+        em.flush();
+        em.clear();
+        assertEquals(2, sensores.findById(id).orElseThrow().getFlangesVinculadas().size());
+        assertEquals(1, sensores.findByFlange_IdIn(List.of(a.getId(), b.getId())).size());
+        assertEquals(1, vinculos.resumoPorFlange(List.of(a.getId(), b.getId())).get(b.getId()).size());
+        assertEquals(1, vinculos.resumoPorFlange(List.of(a.getId(), b.getId())).get(a.getId()).size());
         var atual = vinculos.opcoes(a.getId()).stream().filter(o -> o.id().equals(id)).findFirst().orElseThrow();
         assertTrue(atual.vinculado());
         assertTrue(atual.selecionavel());
@@ -299,7 +310,17 @@ class MySqlPersistenceIntegrationTest {
         vinculos.salvar(a, "");
         em.flush();
         em.clear();
-        assertTrue(vinculos.opcoes(b.getId()).stream().anyMatch(o -> o.id().equals(id) && o.selecionavel()));
+        assertEquals(0, sensores.countByFlange_Id(a.getId()));
+        assertEquals(1, sensores.countByFlange_Id(b.getId()));
+        assertEquals(StatusSensor.INSTALADO, sensores.findById(id).orElseThrow().getStatus());
+        assertEquals(dataInstalacao, sensores.findById(id).orElseThrow().getDataInstalacao());
+        assertTrue(vinculos.opcoes(b.getId()).stream().anyMatch(o -> o.id().equals(id) && o.vinculado()));
+        assertThrows(IllegalArgumentException.class, () -> inventario.excluir(id));
+        vinculos.salvar(b, "");
+        em.flush();
+        em.clear();
+        assertEquals(0, sensores.countByFlange_Id(b.getId()));
+        assertEquals(StatusSensor.CADASTRADO, sensores.findById(id).orElseThrow().getStatus());
     }
 
     @Test

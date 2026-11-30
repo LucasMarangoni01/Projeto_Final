@@ -58,7 +58,7 @@
     <section class="sensor-metrics" aria-label="Resumo do inventário de sensores">
         <article class="sensor-metric"><span>CADASTRADOS</span><strong th:text="${totalSensores}">0</strong><small>Inventário ativo</small></article>
         <article class="sensor-metric sensor-metric-green"><span>DISPONÍVEIS</span><strong th:text="${disponiveis}">0</strong><small>Prontos para vínculo cadastral</small></article>
-        <article class="sensor-metric sensor-metric-blue"><span>EM UTILIZAÇÃO</span><strong th:text="${emUtilizacao}">0</strong><small>Associados a uma flange</small></article>
+        <article class="sensor-metric sensor-metric-blue"><span>EM UTILIZAÇÃO</span><strong th:text="${emUtilizacao}">0</strong><small>Associados a uma ou mais flanges</small></article>
         <article class="sensor-metric sensor-metric-amber"><span>INSTALADOS</span><strong th:text="${sensoresInstalados}">0</strong><small>Instalação cadastrada</small></article>
         <article class="sensor-metric"><span>EXCLUÍDOS</span><strong th:text="${arquivados}">0</strong><small>Histórico preservado</small></article>
     </section>
@@ -176,7 +176,7 @@
                     <td class="sensor-actions-cell">
                         <a class="sensor-edit-link" th:if="${!sensor.arquivado}" th:href="@{/sensores/editar/{id}(id=${sensor.id})}">Editar</a>
                         <form th:if="${!sensor.arquivado and sensor.flange == null}" th:action="@{/sensores/excluir/{id}(id=${sensor.id})}" method="post" onsubmit="return confirm('Excluir do inventário ativo? O histórico será preservado.');"><input type="hidden" name="confirmado" value="true"><button class="sensor-delete-button" type="submit">Excluir</button></form>
-                        <small th:if="${!sensor.arquivado and sensor.flange != null}">Desvincule na página Flanges antes de excluir</small>
+                        <small th:if="${!sensor.arquivado and sensor.flange != null}">Desvincule de todas as flanges antes de excluir</small>
                         <form th:if="${!sensor.vinculoGerenciavel and !sensor.arquivado and sensor.status.name() == 'INSTALADO' and sensor.flange != null and sensor.flange.ativo}"
                               th:action="@{/sensores/token/{id}(id=${sensor.id})}" method="post"
                               onsubmit="return confirm('Gerar um novo token? O token anterior será invalidado imediatamente.');">
