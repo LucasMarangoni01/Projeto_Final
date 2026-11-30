@@ -15,12 +15,21 @@ public class SensorDTO {
     @Size(max = 60, message = "O código deve ter no máximo 60 caracteres.")
     private String codigoIdentificacao;
 
-    @NotNull(message = "Selecione o tipo de sensor.")
-    private TipoSensor tipo = TipoSensor.DETECCAO_GAS;
+    // Perfil técnico legado, nunca selecionado pelo formulário.
+    private TipoSensor tipo = TipoSensor.INVENTARIO_GENERICO;
+
+    @NotBlank(message = "Informe o nome do sensor.")
+    @Size(max = 120)
+    private String nomeSensor;
+
+    @NotBlank(message = "Informe o tipo do sensor.")
+    @Size(max = 120)
+    private String tipoDescritivo;
 
     @Size(max = 100, message = "O fabricante deve ter no máximo 100 caracteres.")
     private String fabricante;
 
+    @NotBlank(message = "Informe o modelo do sensor.")
     @Size(max = 100, message = "O modelo deve ter no máximo 100 caracteres.")
     private String modelo;
 
@@ -57,6 +66,8 @@ public class SensorDTO {
         this.id = sensor.getId();
         this.codigoIdentificacao = sensor.getCodigoIdentificacao();
         this.tipo = sensor.getTipo();
+        this.nomeSensor = sensor.getNomeSensor();
+        this.tipoDescritivo = sensor.getTipoDescritivo();
         this.fabricante = sensor.getFabricante();
         this.modelo = sensor.getModelo();
         this.numeroSerie = sensor.getNumeroSerie();
@@ -74,6 +85,11 @@ public class SensorDTO {
 
     public String getCodigoIdentificacao() { return codigoIdentificacao; }
     public void setCodigoIdentificacao(String codigoIdentificacao) { this.codigoIdentificacao = codigoIdentificacao; }
+
+    public String getNomeSensor() { return nomeSensor; }
+    public void setNomeSensor(String nomeSensor) { this.nomeSensor = nomeSensor; }
+    public String getTipoDescritivo() { return tipoDescritivo; }
+    public void setTipoDescritivo(String tipoDescritivo) { this.tipoDescritivo = tipoDescritivo; }
 
     public TipoSensor getTipo() { return tipo; }
     public void setTipo(TipoSensor tipo) { this.tipo = tipo; }
