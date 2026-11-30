@@ -125,7 +125,7 @@ public class SensorController {
         for (Sensor s : todos) {
             String estado = s.isArquivado() ? "Excluído · histórico" :
                     s.getFlange() == null ? "Sem comunicação confirmada" :
-                    EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, LocalDateTime.now(), prazo).rotulo();
+                    EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, LocalDateTime.now(), prazo).getComunicacao();
             comunicacao.put(s.getId(), estado);
         }
         model.addAttribute("comunicacao", comunicacao);
