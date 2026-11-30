@@ -239,6 +239,7 @@ public class FlangeController {
             ) Long unidadeId,
             @RequestParam(value = "sensorGasId", required = false) String sensorGasId,
             @RequestParam(value = "confirmarInstalacao", defaultValue = "false") boolean confirmarInstalacao,
+            @RequestParam(value = "vinculosOriginais", required = false) String vinculosOriginais,
             Authentication authentication,
             Model model) {
 
@@ -423,7 +424,7 @@ public class FlangeController {
 
         boolean novo = flange.getId() == null;
         try {
-            vinculos.salvar(flange, sensorGasId, confirmarInstalacao);
+            vinculos.salvar(flange, sensorGasId, confirmarInstalacao, vinculosOriginais);
         } catch (IllegalArgumentException | org.springframework.dao.ConcurrencyFailureException e) {
             if (novo) flange.setId(null);
             model.addAttribute("erro", e instanceof org.springframework.dao.ConcurrencyFailureException
@@ -503,6 +504,7 @@ public class FlangeController {
         model.addAttribute("opcoesSensoresGas", opcoes);
         model.addAttribute("haSensorSelecionavel", opcoes.stream().anyMatch(VinculoSensorGasService.Opcao::selecionavel));
         model.addAttribute("sensoresGasAtuais", atuais);
+        model.addAttribute("vinculosOriginais", atuais.stream().map(o -> o.id().toString()).sorted().collect(java.util.stream.Collectors.joining(",")));
         model.addAttribute("sensorGasSelecionado", selecao != null ? selecao :
                 atuais.size() > 1 ? "manter" : atuais.isEmpty() ? "" : atuais.getFirst().id().toString());
     }
