@@ -24,11 +24,15 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("DOMContentLoaded", function () {
     const campo = document.getElementById("sensorGasId");
     const situacao = document.getElementById("sensorGasSituacao");
-    if (!campo || !situacao) return;
+    const confirmar = document.getElementById("confirmarInstalacao");
+    if (!campo || !situacao || !confirmar) return;
     function atualizar() {
         const selecionado = campo.options[campo.selectedIndex];
-        situacao.textContent = selecionado?.dataset.situacao || "";
+        const selecionavel = !!campo.value && campo.value !== "manter";
+        confirmar.disabled = !selecionavel || selecionado?.dataset.instalado === "true";
+        if (confirmar.disabled) confirmar.checked = false;
+        situacao.textContent = selecionavel ? (selecionado?.dataset.situacao || "") : "";
     }
-    campo.addEventListener("change", atualizar);
+    campo.addEventListener("change", () => { confirmar.checked = false; atualizar(); });
     atualizar();
 });

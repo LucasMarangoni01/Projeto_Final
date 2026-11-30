@@ -128,20 +128,20 @@
 
                 <div class="form-group">
 
-                    <label for="data_entrada">
-                        Data de cadastro
+                    <label for="dataEntrada">
+                        Data de entrada
                     </label>
 
                     <input
                             type="date"
-                            id="data_entrada"
-                            th:field="*{data_entrada}"
+                            id="dataEntrada"
+                            th:field="*{dataEntrada}"
                             required>
 
                     <div
                             class="msg-erro"
-                            th:if="${#fields.hasErrors('data_entrada')}"
-                            th:errors="*{data_entrada}">
+                            th:if="${#fields.hasErrors('dataEntrada')}"
+                            th:errors="*{dataEntrada}">
                     </div>
 
                 </div>
@@ -182,14 +182,11 @@
                         <option th:each="sensor : ${opcoesSensoresGas}" th:value="${sensor.id}"
                                 th:selected="${sensorGasSelecionado == #strings.toString(sensor.id)}"
                                 th:text="${sensor.rotulo}"
-                                th:attr="data-situacao=${sensor.situacao}">Sensor</option>
+                                th:attr="data-situacao=${sensor.situacao},data-instalado=${sensor.instalado}">Sensor</option>
                     </select>
-                    <small id="sensorGasAjuda">Vínculo cadastral. Não instala nem confirma comunicação do dispositivo.</small>
+                    <div class="flange-install-confirm"><label for="confirmarInstalacao"><input type="checkbox" id="confirmarInstalacao" name="confirmarInstalacao" value="true" th:checked="${confirmarInstalacao == true}"> Registrar instalação já confirmada pela equipe responsável</label><small id="sensorGasAjuda">Instalação e comunicação são estados independentes.</small></div>
                     <small th:if="${#lists.isEmpty(opcoesSensoresGas)}">Nenhum sensor disponível. Cadastre um no inventário de sensores ou continue sem sensor.</small>
                     <small th:if="${#lists.size(sensoresGasAtuais) > 1}">Há múltiplos vínculos legados. Manter preserva todos; escolher um ou nenhum altera somente os vínculos do inventário.</small>
-                    <div th:each="sensor : ${sensoresGasAtuais}">
-                        <small th:text="${sensor.rotulo + ' — ' + sensor.situacao}">Sensor associado</small>
-                    </div>
                     <small id="sensorGasSituacao" role="status"></small>
                 </div>
 

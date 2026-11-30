@@ -65,3 +65,20 @@
         grid-column: auto;
     }
 }
+.flange-install-confirm {margin-top:10px;display:grid;gap:6px;}
+.flange-install-confirm label {display:flex;align-items:flex-start;gap:8px;line-height:1.45;}
+.flange-install-confirm input[type=checkbox] {width:auto;flex:none;margin:3px 0 0;accent-color:#498ddd;}
+.flange-install-confirm small,#sensorGasSituacao {font-size:12px;line-height:1.4;color:var(--fg-secondary,#b6c9df);}
+.flange-list-page .flange-table-wrap {overflow-x:auto;}
+.flange-list-page .flange-table {min-width:1040px;}
+.flange-list-page .flange-table td {vertical-align:middle;}
+.flange-sensor-item {display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:5px 0;}
+.flange-sensor-item + .flange-sensor-item {border-top:1px solid var(--border,#365780);}
+.flange-sensor-item .flange-table-muted {flex-basis:100%;margin-top:0;}
+.flange-sensor-status {display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;border:1px solid transparent;white-space:nowrap;}
+.flange-sensor-status.online {color:#a6f4c1;background:#164737;border-color:#307d58;}
+.flange-sensor-status.offline {color:#ffe0a1;background:#654a23;border-color:#ab7c3f;}
+.flange-sensor-status.neutral {color:#c6d9f0;background:#294567;border-color:#55779e;}
+html[data-theme="light"] .flange-sensor-status.online {color:#175638;background:#d7f0e1;border-color:#80b89a;}
+html[data-theme="light"] .flange-sensor-status.offline {color:#754409;background:#f7e8ca;border-color:#d3a15a;}
+html[data-theme="light"] .flange-sensor-status.neutral {color:#26496f;background:#e0eaf6;border-color:#9ab5d2;}

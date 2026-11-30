@@ -13,6 +13,16 @@ import java.util.Objects;
 public record EstadoComunicacaoSensor(String codigo, String rotulo,
                                       String mensagem, int prioridade) {
 
+    /** Rótulo compacto de comunicação; não é uma confirmação de segurança física. */
+    public String getComunicacao() {
+        return switch (codigo) {
+            case "LEITURA_RECENTE" -> "Online";
+            case "AGUARDANDO_DADOS", "LEITURA_DESATUALIZADA" -> "Offline";
+            case "SEM_SENSOR" -> "Sem sensor";
+            default -> "Não confirmada";
+        };
+    }
+
     public static EstadoComunicacaoSensor avaliar(
             List<Sensor> sensores, Map<Long, LeituraSensor> ultimasPorSensor,
             LocalDateTime agora, long intervaloMinutos) {

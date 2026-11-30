@@ -10,6 +10,7 @@
     <link rel="apple-touch-icon" th:href="@{/favicon.svg}">
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" th:href="@{/flange.css}">
 </head>
 <body>
 <div th:replace="~{fragments/menu :: menu}"></div>
@@ -54,10 +55,10 @@
                 <th>Foto</th>
                 <th>Identificação</th>
                 <th>Localização</th>
-                <th>Diâmetro / classe</th>
-                <th>Norma / material</th>
-                <th>Data de entrada</th>
                 <th>Unidade</th>
+                <th>Sensor vinculado</th>
+                <th>Status do sensor</th>
+                <th>Data de entrada</th>
                 <th th:if="${mostrarArquivadas}">Arquivamento</th>
                 <th th:if="${ehAdmin}">Ações</th>
             </tr>
@@ -77,22 +78,25 @@
                 </td>
                 <td>
                     <strong th:text="${p.nome_flange}">FL-001</strong>
-                    <small class="flange-table-muted"
-                           th:text="${p.tipoFlange != null ? p.tipoFlange : 'Tipo não informado'}">Tipo</small>
                 </td>
                 <td th:text="${p.localizacao}">Local</td>
-                <td>
-                    <span th:text="${p.diametroNominal != null ? p.diametroNominal : '—'}">DN</span>
-                    <small style="display:block;color:#94aaca;font-size:9px;"
-                           th:text="${p.classePressao != null ? p.classePressao.descricao : 'Classe não informada'}">Classe</small>
-                </td>
-                <td>
-                    <span th:text="${p.normaTecnica != null ? p.normaTecnica : 'Norma não informada'}">ASME B16.5</span>
-                    <small style="display:block;color:#94aaca;font-size:9px;"
-                           th:text="${p.materialFabricacao != null ? p.materialFabricacao.descricao : 'Material não informado'}">Material</small>
-                </td>
-                <td th:text="${p.data_entrada != null ? #temporals.format(p.data_entrada,'dd/MM/yyyy') : '—'}">Data</td>
                 <td th:text="${p.unidade != null ? p.unidade.nome : 'Sem unidade'}">Unidade</td>
+                <td>
+                    <span th:if="${resumoSensores[p.id] == null}">Sem sensor</span>
+                    <div class="flange-sensor-item" th:each="sensor : ${resumoSensores[p.id]}">
+                        <strong th:text="${sensor.modelo}">Modelo</strong>
+                        <small class="flange-table-muted" th:text="${sensor.identificador}">ID</small>
+                    </div>
+                </td>
+                <td>
+                    <span th:if="${resumoSensores[p.id] == null}" class="flange-sensor-status neutral">Sem sensor</span>
+                    <div class="flange-sensor-item" th:each="sensor : ${resumoSensores[p.id]}">
+                        <span class="flange-sensor-status neutral" th:text="${sensor.instalacao}">Instalação</span>
+                        <span class="flange-sensor-status" th:classappend="${sensor.comunicacao == 'Online' ? ' online' : (sensor.comunicacao == 'Offline' ? ' offline' : ' neutral')}"
+                              th:text="${sensor.comunicacao}" th:title="${sensor.detalhe}">Comunicação</span>
+                    </div>
+                </td>
+                <td th:text="${p.dataEntrada != null ? #temporals.format(p.dataEntrada,'dd/MM/yyyy') : '—'}">Data</td>
 
                 <td th:if="${mostrarArquivadas}">
                     <strong th:text="${p.desativadaEm != null ? #temporals.format(p.desativadaEm,'dd/MM/yyyy HH:mm') : 'Data não registrada'}">Data</strong>

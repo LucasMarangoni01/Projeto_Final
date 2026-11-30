@@ -229,6 +229,51 @@ class MySqlPersistenceIntegrationTest {
         assertTrue(outro.getCodigoIdentificacao().matches("SENSOR-[0-9]{4,}"));
     }
 
+    @Test
+    void dataPersonalizadaEInstalacaoConfirmadaPersistemSemHabilitarComunicacao() {
+        Unidade unidade = unidades.save(new Unidade("Teste data e instalação", "Laboratório", true));
+        Sensor sensor = new Sensor();
+        sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        sensor.setCodigoIdentificacao("TESTE-DATA-INST");
+        sensor.setModelo("Modelo de teste");
+        sensores.saveAndFlush(sensor);
+        Long sensorId = sensor.getId();
+
+        Flange nova = new Flange();
+        nova.setNomeFlange("F-DATA");
+        nova.setLocalizacao("Laboratório");
+        nova.setTempAmbiente(20.0);
+        nova.setUnidade(unidade);
+        nova.setDataEntrada(LocalDate.of(2024, 2, 29));
+        Long flangeId = vinculos.salvar(nova, sensorId.toString(), true).getId();
+        em.clear();
+        Flange salva = flanges.findById(flangeId).orElseThrow();
+        assertEquals(LocalDate.of(2024, 2, 29), salva.getDataEntrada());
+        Sensor instalado = sensores.findById(sensorId).orElseThrow();
+        assertEquals(StatusSensor.INSTALADO, instalado.getStatus());
+        assertNotNull(instalado.getDataInstalacao());
+        assertNull(instalado.getTokenHardwareHash());
+        assertEquals("Offline", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
+
+        // Objeto separado reproduz os dados recebidos do formulário de edição.
+        Flange alteracao = new Flange();
+        alteracao.setId(flangeId);
+        alteracao.setNomeFlange(salva.getNomeFlange());
+        alteracao.setLocalizacao(salva.getLocalizacao());
+        alteracao.setTempAmbiente(salva.getTempAmbiente());
+        alteracao.setUnidade(salva.getUnidade());
+        alteracao.setDataEntrada(LocalDate.of(2023, 12, 7));
+        vinculos.salvar(alteracao, sensorId.toString(), false);
+        em.clear();
+        assertEquals(LocalDate.of(2023, 12, 7), flanges.findById(flangeId).orElseThrow().getDataEntrada());
+        assertEquals(StatusSensor.INSTALADO, sensores.findById(sensorId).orElseThrow().getStatus());
+        vinculos.salvar(flanges.findById(flangeId).orElseThrow(), "", false);
+        em.clear();
+        assertNull(sensores.findById(sensorId).orElseThrow().getFlange());
+        assertEquals(StatusSensor.CADASTRADO, sensores.findById(sensorId).orElseThrow().getStatus());
+        assertTrue(vinculos.resumoPorFlange(List.of(flangeId)).isEmpty());
+    }
+
     private Flange criarFlange(Unidade unidade, String nome) {
         Flange flange = new Flange();
         flange.setNomeFlange(nome);
