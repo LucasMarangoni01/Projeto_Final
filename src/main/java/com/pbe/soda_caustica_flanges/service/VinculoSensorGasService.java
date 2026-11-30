@@ -123,6 +123,11 @@ public class VinculoSensorGasService {
 
     @Transactional
     public Flange salvar(Flange dados, String selecao, boolean confirmarInstalacao) {
+        return salvar(dados, selecao, confirmarInstalacao, null);
+    }
+
+    @Transactional
+    public Flange salvar(Flange dados, String selecao, boolean confirmarInstalacao, String vinculosOriginais) {
         if (dados.getDataEntrada() == null) throw new IllegalArgumentException("Informe a data de entrada.");
         if (confirmarInstalacao && (selecao == null || selecao.isBlank() || "manter".equals(selecao))) {
             throw new IllegalArgumentException("Selecione um sensor para registrar a instalação.");
@@ -144,6 +149,13 @@ public class VinculoSensorGasService {
         // Parâmetro ausente (clientes anteriores) e "manter" não removem vínculos.
         if (selecao != null && !"manter".equals(selecao)) {
             List<Sensor> atuais = sensores.findVinculosInventarioParaAlterar(flange.getId(), List.of(TipoSensor.DETECCAO_GAS, TipoSensor.INVENTARIO_GENERICO));
+            if (vinculosOriginais != null) {
+                String atuaisIds = atuais.stream().map(sensor -> sensor.getId().toString())
+                        .sorted().collect(Collectors.joining(","));
+                if (!atuaisIds.equals(vinculosOriginais)) {
+                    throw new IllegalArgumentException("O vínculo foi alterado por outra sessão. Confira as informações antes de salvar novamente.");
+                }
+            }
             Sensor escolhido = null;
             if (!selecao.isBlank()) {
                 Long id;
