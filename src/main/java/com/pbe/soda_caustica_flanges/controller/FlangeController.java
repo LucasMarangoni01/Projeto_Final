@@ -101,16 +101,19 @@ public class FlangeController {
         Usuario usuario = usuarioRepository.findByEmail(authentication.getName()).orElseThrow();
         boolean mostrarArquivadas = usuario.getRole() == Role.ADMIN && arquivadas;
 
+        java.util.List<Flange> lista;
         if (mostrarArquivadas) {
-            model.addAttribute("flanges", flangeRepository.findArquivadas());
+            lista = flangeRepository.findArquivadas();
         } else if (usuario.getRole() == Role.ADMIN) {
-            model.addAttribute("flanges", flangeRepository.findAtivas());
+            lista = flangeRepository.findAtivas();
         } else if (usuario.getUnidade() == null || !usuario.getUnidade().isAtivo()) {
-            model.addAttribute("flanges", java.util.Collections.emptyList());
+            lista = java.util.Collections.emptyList();
         } else {
-            model.addAttribute("flanges", flangeRepository.findAtivasPorUnidade(usuario.getUnidade().getId()));
+            lista = flangeRepository.findAtivasPorUnidade(usuario.getUnidade().getId());
         }
 
+        model.addAttribute("flanges", lista);
+        model.addAttribute("resumoSensores", vinculos.resumoPorFlange(lista.stream().map(Flange::getId).toList()));
         model.addAttribute("mostrarArquivadas", mostrarArquivadas);
         model.addAttribute("ehAdmin", usuario.getRole() == Role.ADMIN);
         return "flange/listagem";
@@ -221,6 +224,7 @@ public class FlangeController {
                     required = false
             ) Long unidadeId,
             @RequestParam(value = "sensorGasId", required = false) String sensorGasId,
+            @RequestParam(value = "confirmarInstalacao", defaultValue = "false") boolean confirmarInstalacao,
             Authentication authentication,
             Model model) {
 
@@ -233,6 +237,7 @@ public class FlangeController {
             return "redirect:/flange/listagem?erro=permissao";
         }
         prepararVinculos(model, flange.getId(), sensorGasId);
+        model.addAttribute("confirmarInstalacao", confirmarInstalacao);
         adicionarOpcoesTecnicas(model);
         if (result.hasErrors()) {
 
@@ -404,7 +409,7 @@ public class FlangeController {
 
         boolean novo = flange.getId() == null;
         try {
-            vinculos.salvar(flange, sensorGasId);
+            vinculos.salvar(flange, sensorGasId, confirmarInstalacao);
         } catch (IllegalArgumentException | org.springframework.dao.ConcurrencyFailureException e) {
             if (novo) flange.setId(null);
             model.addAttribute("erro", e instanceof org.springframework.dao.ConcurrencyFailureException
