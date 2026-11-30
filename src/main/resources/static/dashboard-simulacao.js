@@ -399,9 +399,11 @@
                     const count = card.querySelector('.fc-sensor-count');
                     const types = card.querySelector('.fc-sensor-types');
                     const equipment = card.querySelector('.fc-sensor-equipment');
+                    const communication = card.querySelector('.fc-sensor-communication');
                     if (count) count.textContent = item.total + ' sensor(es) cadastrado(s) · ' + item.instalados + ' instalado(s)';
                     if (types) { types.hidden = !item.tipos; types.textContent = item.tipos ? 'Tipos: ' + item.tipos : ''; }
                     if (equipment) { equipment.hidden = !item.equipamentos; equipment.textContent = item.equipamentos || ''; }
+                    if (communication) { communication.hidden = !item.comunicacao; communication.textContent = item.comunicacao || ''; }
                 }
                 const totais = {
                     dashboardSensoresTotal: dados.inventario.reduce((n,i)=>n + (Number(i.total)||0),0),
