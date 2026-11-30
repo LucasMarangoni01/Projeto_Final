@@ -122,13 +122,17 @@ public class SensorController {
         Map<Long, LeituraSensor> ultimas = ids.isEmpty() ? Map.of() :
                 leituras.findUltimasPorSensores(ids).stream().collect(Collectors.toMap(l -> l.getSensor().getId(), l -> l, (a,b) -> a));
         Map<Long, String> comunicacao = new java.util.HashMap<>();
+        Map<Long, String> instalacao = new java.util.HashMap<>();
         for (Sensor s : todos) {
             String estado = s.isArquivado() ? "Excluído · histórico" :
                     s.getFlange() == null ? "Sem comunicação confirmada" :
-                    EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, LocalDateTime.now(), prazo).getComunicacao();
+                    EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, LocalDateTime.now(), prazo).getComunicacao()
+                            + " · " + EstadoComunicacaoSensor.integracao(s);
             comunicacao.put(s.getId(), estado);
+            instalacao.put(s.getId(), EstadoComunicacaoSensor.rotuloInstalacao(s));
         }
         model.addAttribute("comunicacao", comunicacao);
+        model.addAttribute("instalacao", instalacao);
         model.addAttribute("arquivados", todos.size() - sensores.size());
         model.addAttribute("disponiveis", sensores.stream().filter(s -> s.isVinculoGerenciavel() && s.getFlange() == null && s.getStatus() == StatusSensor.CADASTRADO).count());
         model.addAttribute("emUtilizacao", sensores.stream().filter(s -> s.getFlange() != null).count());

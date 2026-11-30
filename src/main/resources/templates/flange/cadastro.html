@@ -174,18 +174,19 @@
                 </div>
 
                 <div class="form-group" th:if="${ehAdmin}">
+                    <input type="hidden" name="vinculosOriginais" th:value="${vinculosOriginais}">
                     <label for="sensorGasId">Sensor (opcional)</label>
-                    <select id="sensorGasId" name="sensorGasId" aria-describedby="sensorGasAjuda">
+                    <select id="sensorGasId" name="sensorGasId" aria-describedby="sensorGasAjuda sensorGasDisponibilidade" th:attr="data-flange-id=${flange.id},data-url=@{/flange/opcoes-sensores}">
                         <option value="" th:selected="${sensorGasSelecionado == ''}">Nenhum sensor vinculado</option>
                         <option value="manter" th:if="${#lists.size(sensoresGasAtuais) > 1}"
                                 th:selected="${sensorGasSelecionado == 'manter'}">Manter vínculos anteriores</option>
                         <option th:each="sensor : ${opcoesSensoresGas}" th:value="${sensor.id}"
                                 th:selected="${sensorGasSelecionado == #strings.toString(sensor.id)}"
                                 th:text="${sensor.rotulo}"
-                                th:attr="data-situacao=${sensor.situacao},data-instalado=${sensor.instalado}">Sensor</option>
+                                th:disabled="${!sensor.selecionavel}" th:attr="data-situacao=${sensor.situacao},data-instalado=${sensor.instalado},data-confirmavel=${sensor.confirmavel},data-vinculado=${sensor.vinculado}">Sensor</option>
                     </select>
                     <div class="flange-install-confirm"><label for="confirmarInstalacao"><input type="checkbox" id="confirmarInstalacao" name="confirmarInstalacao" value="true" th:checked="${confirmarInstalacao == true}"> Registrar instalação já confirmada pela equipe responsável</label><small id="sensorGasAjuda">Instalação e comunicação são estados independentes.</small></div>
-                    <small th:if="${#lists.isEmpty(opcoesSensoresGas)}">Nenhum sensor disponível. Cadastre um no inventário de sensores ou continue sem sensor.</small>
+                    <small id="sensorGasDisponibilidade" role="status" th:text="${haSensorSelecionavel ? '' : 'Nenhum sensor livre ou selecionável no momento.'}"></small><small id="sensorGasConsulta" role="status"></small>
                     <small th:if="${#lists.size(sensoresGasAtuais) > 1}">Há múltiplos vínculos legados. Manter preserva todos; escolher um ou nenhum altera somente os vínculos do inventário.</small>
                     <small id="sensorGasSituacao" role="status"></small>
                 </div>

@@ -109,7 +109,7 @@ class EstadoVisualFlangeDTOTest {
         evento.setNormalizadoEm(LocalDateTime.of(2026,11,23,11,0));
         EstadoVisualFlangeDTO estado = classificar(flange,
                 List.of(evento), true, true);
-        assertEquals("NORMAL", estado.codigo());
+        assertEquals("LEITURA_RECENTE", estado.codigo());
     }
 
     @Test

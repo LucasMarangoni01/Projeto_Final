@@ -119,6 +119,20 @@ public class FlangeController {
         return "flange/listagem";
     }
 
+    @GetMapping("/flange/opcoes-sensores")
+    @ResponseBody
+    public ResponseEntity<java.util.List<VinculoSensorGasService.Opcao>> opcoesSensores(
+            @RequestParam(required = false) Long flangeId, Authentication authentication) {
+        Usuario usuario = usuarioRepository.findByEmail(authentication.getName()).orElseThrow();
+        if (!usuario.isAtivo() || usuario.getRole() != Role.ADMIN) {
+            return ResponseEntity.status(403).build();
+        }
+        if (flangeId != null && flangeRepository.findById(flangeId).filter(Flange::isAtivo).isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(vinculos.opcoes(flangeId));
+    }
+
     @GetMapping("/flange/cadastro")
     public String cadastro(
             Model model,
@@ -225,6 +239,7 @@ public class FlangeController {
             ) Long unidadeId,
             @RequestParam(value = "sensorGasId", required = false) String sensorGasId,
             @RequestParam(value = "confirmarInstalacao", defaultValue = "false") boolean confirmarInstalacao,
+            @RequestParam(value = "vinculosOriginais", required = false) String vinculosOriginais,
             Authentication authentication,
             Model model) {
 
@@ -409,7 +424,7 @@ public class FlangeController {
 
         boolean novo = flange.getId() == null;
         try {
-            vinculos.salvar(flange, sensorGasId, confirmarInstalacao);
+            vinculos.salvar(flange, sensorGasId, confirmarInstalacao, vinculosOriginais);
         } catch (IllegalArgumentException | org.springframework.dao.ConcurrencyFailureException e) {
             if (novo) flange.setId(null);
             model.addAttribute("erro", e instanceof org.springframework.dao.ConcurrencyFailureException
@@ -418,6 +433,7 @@ public class FlangeController {
             model.addAttribute("ehAdmin", true);
             model.addAttribute("unidades", unidadeRepository.findAll().stream().filter(Unidade::isAtivo).toList());
             prepararVinculos(model, flange.getId(), null);
+            model.addAttribute("confirmarInstalacao", false);
             return novo ? "flange/cadastro" : "flange/alterar";
         }
 
@@ -487,7 +503,9 @@ public class FlangeController {
         var opcoes = vinculos.opcoes(flangeId);
         var atuais = opcoes.stream().filter(VinculoSensorGasService.Opcao::vinculado).toList();
         model.addAttribute("opcoesSensoresGas", opcoes);
+        model.addAttribute("haSensorSelecionavel", opcoes.stream().anyMatch(VinculoSensorGasService.Opcao::selecionavel));
         model.addAttribute("sensoresGasAtuais", atuais);
+        model.addAttribute("vinculosOriginais", atuais.stream().map(o -> o.id().toString()).sorted().collect(java.util.stream.Collectors.joining(",")));
         model.addAttribute("sensorGasSelecionado", selecao != null ? selecao :
                 atuais.size() > 1 ? "manter" : atuais.isEmpty() ? "" : atuais.getFirst().id().toString());
     }

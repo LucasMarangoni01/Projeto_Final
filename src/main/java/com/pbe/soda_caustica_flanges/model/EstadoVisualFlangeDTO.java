@@ -60,9 +60,16 @@ public record EstadoVisualFlangeDTO(
             return estado(flange, disponibilidade.codigo(), disponibilidade.rotulo(),
                     disponibilidade.mensagem(), disponibilidade.prioridade(), false);
         }
-        return estado(flange, "NORMAL", "NORMAL",
-                "Status normal cadastrado e leitura recente recebida. "
-                        + "A leitura não comprova segurança operacional nem ausência de vazamento.",
+        if ("Alerta".equals(disponibilidade.monitoramento())) {
+            return estado(flange, "ATENCAO", "ALERTA DE LEITURA",
+                    "Leitura térmica recente atingiu o limite cadastrado; consulte as ocorrências registradas.", 40, false);
+        }
+        if ("Normal".equals(disponibilidade.monitoramento())) {
+            return estado(flange, "NORMAL", "LEITURA NORMAL",
+                    "Leitura térmica recente dentro do limite cadastrado. Não comprova ausência de vazamento.", 0, false);
+        }
+        return estado(flange, "LEITURA_RECENTE", "ONLINE",
+                "Leitura recente registrada. Comunicação disponível; condição do processo depende de avaliação e limites validados.",
                 0, false);
     }
 

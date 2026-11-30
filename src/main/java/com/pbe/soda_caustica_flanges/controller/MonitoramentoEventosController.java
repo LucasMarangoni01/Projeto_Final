@@ -124,14 +124,23 @@ public class MonitoramentoEventosController {
 
         List<InventarioFlange> inventario = permitidas.stream().map(flange -> {
             List<Sensor> vinculados = sensoresPorFlange.getOrDefault(flange.getId(), List.of());
+            LeituraSensor ultima = vinculados.stream()
+                    .map(s -> ultimaPorSensor.get(s.getId()))
+                    .filter(java.util.Objects::nonNull)
+                    .max(java.util.Comparator.comparing(LeituraSensor::getRecebidaEm)).orElse(null);
             return new InventarioFlange(flange.getId(), vinculados.size(),
                     vinculados.stream().filter(s -> s.getStatus() == StatusSensor.INSTALADO).count(),
                     vinculados.stream().map(Sensor::getTipoDescritivo).distinct().collect(Collectors.joining(", ")),
                     vinculados.stream().map(s -> s.getNomeSensor() + " · " + (s.getModelo() == null ? "Modelo não informado" : s.getModelo()) + " · " + s.getCodigoIdentificacao()).collect(Collectors.joining("; ")),
-                    vinculados.stream().map(s -> s.getCodigoIdentificacao() + ": " + s.getStatus().getDescricao()
-                            + (s.getStatus() == StatusSensor.INSTALADO ? " · " + EstadoComunicacaoSensor.avaliar(
-                                    List.of(s), ultimaPorSensor, horarioConsulta, prazoLeituraMinutos).getComunicacao() : ""))
-                            .collect(Collectors.joining("; ")));
+                    vinculados.stream().map(s -> {
+                        EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
+                                List.of(s), ultimaPorSensor, horarioConsulta, prazoLeituraMinutos);
+                        return s.getCodigoIdentificacao() + ": " + EstadoComunicacaoSensor.rotuloInstalacao(s)
+                                + (s.getStatus() == StatusSensor.INSTALADO ? " · " + estado.getComunicacao() : "")
+                                + " · " + EstadoComunicacaoSensor.integracao(s);
+                    }).collect(Collectors.joining("; ")),
+                    ultima == null ? null : ultima.getTemperatura(),
+                    ultima == null ? null : ultima.getRecebidaEm().toString());
         }).toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -143,7 +152,7 @@ public class MonitoramentoEventosController {
                 ));
     }
 
-    public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos, String comunicacao) {}
+    public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos, String comunicacao, Double ultimaTemperatura, String ultimaLeituraEm) {}
 
     public record Painel(List<EventoMonitoramentoDTO> eventos, List<Long> idsFlangesEmAlerta, long totalAlertasAtivos,
                          List<EstadoVisualFlangeDTO> estadosFlanges, List<InventarioFlange> inventario) {

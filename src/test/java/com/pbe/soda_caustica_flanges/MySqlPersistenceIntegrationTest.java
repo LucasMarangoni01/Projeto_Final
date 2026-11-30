@@ -253,7 +253,7 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(StatusSensor.INSTALADO, instalado.getStatus());
         assertNotNull(instalado.getDataInstalacao());
         assertNull(instalado.getTokenHardwareHash());
-        assertEquals("Offline", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
+        assertEquals("Aguardando dados", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
 
         // Objeto separado reproduz os dados recebidos do formulário de edição.
         Flange alteracao = new Flange();
@@ -272,6 +272,58 @@ class MySqlPersistenceIntegrationTest {
         assertNull(sensores.findById(sensorId).orElseThrow().getFlange());
         assertEquals(StatusSensor.CADASTRADO, sensores.findById(sensorId).orElseThrow().getStatus());
         assertTrue(vinculos.resumoPorFlange(List.of(flangeId)).isEmpty());
+    }
+
+    @Test
+    void opcoesMostramSensoresOcupadosESensoresDisponiveisAposDesvincular() {
+        Unidade unidade = unidades.save(new Unidade("Inventário consulta", "Laboratório", true));
+        Flange a = criarFlange(unidade, "F-OPCAO-A");
+        Flange b = criarFlange(unidade, "F-OPCAO-B");
+        Sensor sensor = new Sensor();
+        sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        sensor.setCodigoIdentificacao("OPCAO-A");
+        sensores.saveAndFlush(sensor);
+        Long id = sensor.getId();
+        vinculos.salvar(a, id.toString(), true);
+        var ocupado = vinculos.opcoes(b.getId()).stream().filter(o -> o.id().equals(id)).findFirst().orElseThrow();
+        assertFalse(ocupado.selecionavel());
+        assertTrue(ocupado.situacao().contains("F-OPCAO-A"));
+        var atual = vinculos.opcoes(a.getId()).stream().filter(o -> o.id().equals(id)).findFirst().orElseThrow();
+        assertTrue(atual.vinculado());
+        assertTrue(atual.selecionavel());
+        assertFalse(atual.confirmavel());
+        vinculos.salvar(a, "");
+        em.flush();
+        em.clear();
+        assertTrue(vinculos.opcoes(b.getId()).stream().anyMatch(o -> o.id().equals(id) && o.selecionavel()));
+    }
+
+    @Test
+    void ultimaLeituraValidaIgnoraOrigemNaoVerificadaMaisRecente() {
+        Unidade unidade = unidades.save(new Unidade("Consulta válida", "Laboratório", true));
+        Flange flange = criarFlange(unidade, "F-LEITURA-VALIDA");
+        Sensor sensor = criarSensor(flange, "LEITURA-VALIDA");
+        LocalDateTime agora = LocalDateTime.now();
+        LeituraSensor valida = new LeituraSensor();
+        valida.setSensor(sensor);
+        valida.setFlange(flange);
+        valida.setOrigem("MQTT");
+        valida.setCodigoMensagem("teste-mysql-valida");
+        valida.setTemperatura(20.0);
+        valida.setRecebidaEm(agora.minusMinutes(1));
+        leituras.saveAndFlush(valida);
+        LeituraSensor demonstracao = new LeituraSensor();
+        demonstracao.setSensor(sensor);
+        demonstracao.setFlange(flange);
+        demonstracao.setOrigem("SIMULACAO");
+        demonstracao.setCodigoMensagem("teste-mysql-simulacao");
+        demonstracao.setTemperatura(21.0);
+        demonstracao.setRecebidaEm(agora);
+        leituras.saveAndFlush(demonstracao);
+        em.clear();
+        var registros = leituras.findUltimasPorSensores(List.of(sensor.getId()));
+        assertEquals(1, registros.size());
+        assertEquals(valida.getId(), registros.getFirst().getId());
     }
 
     private Flange criarFlange(Unidade unidade, String nome) {

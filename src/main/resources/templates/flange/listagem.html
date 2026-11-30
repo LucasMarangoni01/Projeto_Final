@@ -93,7 +93,7 @@
                     <div class="flange-sensor-item" th:each="sensor : ${resumoSensores[p.id]}">
                         <span class="flange-sensor-status neutral" th:text="${sensor.instalacao}">Instalação</span>
                         <span class="flange-sensor-status" th:classappend="${sensor.comunicacao == 'Online' ? ' online' : (sensor.comunicacao == 'Offline' ? ' offline' : ' neutral')}"
-                              th:text="${sensor.comunicacao}" th:title="${sensor.detalhe}">Comunicação</span>
+                              th:text="${sensor.comunicacao}" th:title="${sensor.detalhe}" th:if="${sensor.comunicacao != sensor.instalacao}">Comunicação</span>
                     </div>
                 </td>
                 <td th:text="${p.dataEntrada != null ? #temporals.format(p.dataEntrada,'dd/MM/yyyy') : '—'}">Data</td>

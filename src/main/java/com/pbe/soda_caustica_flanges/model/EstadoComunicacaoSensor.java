@@ -11,16 +11,46 @@ import java.util.Objects;
  * instrumentação que tenha compartilhado a mesma flange).
  */
 public record EstadoComunicacaoSensor(String codigo, String rotulo,
-                                      String mensagem, int prioridade) {
+                                      String mensagem, int prioridade, String monitoramento) {
+
+    public EstadoComunicacaoSensor(String codigo, String rotulo, String mensagem, int prioridade) {
+        this(codigo, rotulo, mensagem, prioridade, "Não avaliado");
+    }
+
+    /** Somente o contrato térmico autenticado atualmente existente comprova leitura válida.
+     * Registros de origem não verificada ou exercícios permanecem no histórico. */
+    public static boolean leituraValida(Sensor sensor, LeituraSensor leitura) {
+        if (sensor == null || leitura == null || sensor.getTipo() != TipoSensor.TEMPERATURA_SUPERFICIE
+                || !"MQTT".equals(leitura.getOrigem()) || leitura.getRecebidaEm() == null
+                || leitura.getSensor() == null || !Objects.equals(sensor.getId(), leitura.getSensor().getId())
+                || leitura.getTemperatura() == null || !Double.isFinite(leitura.getTemperatura())
+                || leitura.getTemperatura() < -100.0 || leitura.getTemperatura() > 400.0) return false;
+        return (sensor.getFlange() == null || (leitura.getFlange() != null
+                && Objects.equals(sensor.getFlange().getId(), leitura.getFlange().getId())))
+                && (sensor.getVinculadoEm() == null || !leitura.getRecebidaEm().isBefore(sensor.getVinculadoEm()));
+    }
+
+    public static String integracao(Sensor sensor) {
+        return sensor.getTipo() == TipoSensor.TEMPERATURA_SUPERFICIE
+                ? "Perfil térmico legado"
+                : "Integração física não habilitada";
+    }
 
     /** Rótulo compacto de comunicação; não é uma confirmação de segurança física. */
     public String getComunicacao() {
         return switch (codigo) {
             case "LEITURA_RECENTE" -> "Online";
-            case "AGUARDANDO_DADOS", "LEITURA_DESATUALIZADA" -> "Offline";
+            case "AGUARDANDO_DADOS" -> "Aguardando dados";
+            case "LEITURA_DESATUALIZADA" -> "Offline";
+            case "NAO_INSTALADO" -> "Aguardando instalação";
             case "SEM_SENSOR" -> "Sem sensor";
             default -> "Não confirmada";
         };
+    }
+
+    public static String rotuloInstalacao(Sensor sensor) {
+        if (sensor.getStatus() == StatusSensor.CADASTRADO && sensor.getFlange() != null) return "Aguardando instalação";
+        return sensor.getStatus().getDescricao();
     }
 
     public static EstadoComunicacaoSensor avaliar(
@@ -32,7 +62,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (sensores.isEmpty()) {
             return new EstadoComunicacaoSensor(
-                    "SEM_SENSOR", "SEM SENSOR VINCULADO",
+                    "SEM_SENSOR", "SEM SENSOR",
                     "Nenhum sensor vinculado. Sem monitoramento automático; o status cadastral não comprova segurança.",
                     10);
         }
@@ -43,7 +73,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (instalados.isEmpty()) {
             return new EstadoComunicacaoSensor(
-                    "NAO_INSTALADO", "SENSOR NÃO INSTALADO",
+                    "NAO_INSTALADO", "AGUARDANDO INSTALAÇÃO",
                     "Há sensor cadastrado, mas nenhum marcado como instalado. "
                             + "O cadastro não confirma conexão física nem comunicação.",
                     15);
@@ -53,17 +83,20 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         LocalDateTime limite = agora.minusMinutes(prazo);
         int semPrimeiraLeitura = 0;
         int semAtualizacao = 0;
+        boolean todosAvaliados = instalados.size() == sensores.size();
+        boolean limiteUltrapassado = false;
 
         for (Sensor sensor : instalados) {
             LeituraSensor ultima = ultimasPorSensor.get(sensor.getId());
-            if (ultima == null || ultima.getRecebidaEm() == null
-                    || (sensor.getFlange() != null && (ultima.getFlange() == null
-                        || !Objects.equals(sensor.getFlange().getId(), ultima.getFlange().getId())))
-                    || (sensor.getVinculadoEm() != null && ultima.getRecebidaEm().isBefore(sensor.getVinculadoEm()))) {
+            if (!leituraValida(sensor, ultima)) {
                 semPrimeiraLeitura++;
             } else if (ultima.getRecebidaEm().isBefore(limite)
                     || ultima.getRecebidaEm().isAfter(agora.plusMinutes(1))) {
                 semAtualizacao++;
+            } else {
+                Double limiteTermico = sensor.getLimiteTemperaturaAlerta();
+                if (limiteTermico == null || !Double.isFinite(limiteTermico)) todosAvaliados = false;
+                else if (ultima.getTemperatura() >= limiteTermico) limiteUltrapassado = true;
             }
         }
 
@@ -71,7 +104,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         // aparecer como se nunca tivesse transmitido.
         if (semAtualizacao > 0) {
             return new EstadoComunicacaoSensor(
-                    "LEITURA_DESATUALIZADA", "SEM DADOS RECENTES",
+                    "LEITURA_DESATUALIZADA", "OFFLINE",
                     semAtualizacao + " sensor(es) instalado(s) já enviaram leituras, "
                             + "mas não há leitura válida recente dentro da referência de "
                             + prazo + " minutos. Possível interrupção: verifique a comunicação; "
@@ -81,7 +114,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (semPrimeiraLeitura > 0) {
             return new EstadoComunicacaoSensor(
-                    "AGUARDANDO_DADOS", "AGUARDANDO DADOS DO SENSOR",
+                    "AGUARDANDO_DADOS", "AGUARDANDO DADOS",
                     semPrimeiraLeitura + " sensor(es) marcado(s) como instalado(s) "
                             + "ainda não enviaram a primeira leitura. A integração do "
                             + "hardware pode estar pendente; comunicação não confirmada.",
@@ -89,9 +122,8 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         }
 
         return new EstadoComunicacaoSensor(
-                "LEITURA_RECENTE", "LEITURA RECEBIDA",
-                "Há leitura registrada recentemente, sem confirmação de segurança "
-                        + "da flange ou de detecção de soda cáustica.",
-                0);
+                "LEITURA_RECENTE", "ONLINE",
+                "Há leitura válida recente; isso não confirma segurança operacional.",
+                0, limiteUltrapassado ? "Alerta" : todosAvaliados ? "Normal" : "Não avaliado");
     }
 }

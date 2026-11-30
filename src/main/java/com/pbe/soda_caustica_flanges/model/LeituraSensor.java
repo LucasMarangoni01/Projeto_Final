@@ -53,7 +53,7 @@ public class LeituraSensor {
     private boolean alarmeDisparado;
 
     @Column(name = "origem", length = 30, nullable = false)
-    private String origem = "HARDWARE";
+    private String origem = "NAO_VERIFICADA";
 
     @PrePersist
     public void antesDeCriar() {
@@ -61,7 +61,7 @@ public class LeituraSensor {
             recebidaEm = LocalDateTime.now();
         }
         if (origem == null || origem.isBlank()) {
-            origem = "HARDWARE";
+            origem = "NAO_VERIFICADA";
         }
     }
 

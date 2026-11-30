@@ -210,7 +210,7 @@ public class HomeController {
             ));
         }
 
-        long totalNormais = contarStatus(flanges, StatusFlange.NORMAL);
+        long totalNormais = flanges.stream().filter(f -> "NORMAL".equals(f.estadoVisual().codigo())).count();
         long totalAtencao = contarStatus(flanges, StatusFlange.ATENCAO);
         long totalCriticas = contarStatus(flanges, StatusFlange.CRITICO);
         long totalManutencao = contarStatus(flanges, StatusFlange.MANUTENCAO);

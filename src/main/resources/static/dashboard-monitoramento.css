@@ -768,3 +768,11 @@ html[data-theme="light"] .dash .plant-flange[data-visual-state="LEITURA_DESATUAL
 html[data-theme="light"] .dash .plant-flange:is(
     [data-visual-state="SEM_SENSOR"],[data-visual-state="NAO_INSTALADO"]
 ) .plant-node-status {fill:#536a83!important;}
+
+/* Comunicação online não equivale a uma avaliação normal do processo. */
+.dash .plant-flange[data-visual-state="LEITURA_RECENTE"] .plant-status-ring {fill:#58a9e2!important;stroke:#b7e2fa!important;}
+.dash .plant-flange[data-visual-state="LEITURA_RECENTE"] .plant-node-status {fill:#b1dfff!important;}
+.dash .dashboard-flange-card[data-visual-state="LEITURA_RECENTE"] .fc-dot {background:#58a9e2!important;box-shadow:0 0 0 3px rgba(85,165,226,.22)!important;animation:none!important;}
+.dash .dashboard-flange-card[data-visual-state="LEITURA_RECENTE"] .fc-pill {background:#1b4d80!important;color:#d1e9ff!important;border:1px solid #7aaee0!important;}
+html[data-theme="light"] .dash .plant-flange[data-visual-state="LEITURA_RECENTE"] .plant-node-status {fill:#285d8b!important;}
+html[data-theme="light"] .dash .dashboard-flange-card[data-visual-state="LEITURA_RECENTE"] .fc-pill {background:#d6eafd!important;color:#245986!important;}
