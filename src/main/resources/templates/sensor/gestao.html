@@ -22,7 +22,7 @@
             <h1>Gestão de sensores</h1>
             <p>Cadastre dispositivos de qualquer modelo e tipo descritivo. Vinculação, instalação cadastrada e comunicação são etapas independentes.</p>
         </div>
-        <div class="sensor-header-actions"><button type="button" class="sensor-button sensor-button-primary" id="abrirCadastroSensor">Cadastrar sensor</button>
+        <div class="sensor-header-actions"><a th:href="@{/sensores(novo=true)}" class="sensor-button sensor-button-primary" id="abrirCadastroSensor">Cadastrar sensor</a>
         <a th:href="@{/}" class="sensor-header-link">← Voltar ao dashboard</a></div>
     </header>
 
@@ -56,40 +56,20 @@
     </aside>
 
     <section class="sensor-metrics" aria-label="Resumo do inventário de sensores">
-        <article class="sensor-metric">
-            <span>SENSORES CADASTRADOS</span>
-            <strong th:text="${totalSensores}">0</strong>
-            <small>Inclui registros anteriores preservados</small>
-        </article>
-        <article class="sensor-metric sensor-metric-green">
-            <span>INSTALADOS</span>
-            <strong th:text="${sensoresInstalados}">0</strong>
-            <small>Marcados como instalados</small>
-        </article>
-        <article class="sensor-metric sensor-metric-amber">
-            <span>EM MANUTENÇÃO</span>
-            <strong th:text="${sensoresManutencao}">0</strong>
-            <small>Fora da operação para revisão</small>
-        </article>
-        <article class="sensor-metric sensor-metric-red">
-            <span>CALIBRAÇÃO VENCIDA</span>
-            <strong th:text="${calibracoesVencidas}">0</strong>
-            <small>Exige verificação de calendário</small>
-        </article>
-        <article class="sensor-metric sensor-metric-blue">
-            <span>FLANGES SEM SENSOR CADASTRADO</span>
-            <strong th:text="${flangesSemSensor}">0</strong>
-            <small>Pontos ainda sem associação</small>
-        </article>
+        <article class="sensor-metric"><span>CADASTRADOS</span><strong th:text="${totalSensores}">0</strong><small>Inventário ativo</small></article>
+        <article class="sensor-metric sensor-metric-green"><span>DISPONÍVEIS</span><strong th:text="${disponiveis}">0</strong><small>Prontos para vínculo cadastral</small></article>
+        <article class="sensor-metric sensor-metric-blue"><span>EM UTILIZAÇÃO</span><strong th:text="${emUtilizacao}">0</strong><small>Associados a uma flange</small></article>
+        <article class="sensor-metric sensor-metric-amber"><span>INSTALADOS</span><strong th:text="${sensoresInstalados}">0</strong><small>Instalação cadastrada</small></article>
+        <article class="sensor-metric"><span>EXCLUÍDOS</span><strong th:text="${arquivados}">0</strong><small>Histórico preservado</small></article>
     </section>
 
-    <div class="sensor-workspace">
+    <div class="sensor-workspace sensor-workspace-inventario" th:classappend="${formAberto == true ? ' form-open' : ''}">
         <section class="sensor-panel sensor-form-panel" id="sensorFormPanel" th:attr="hidden=${formAberto == true or erro != null ? null : 'hidden'}">
             <div class="sensor-panel-heading">
                 <div>
                     <span class="sensor-panel-kicker">INVENTÁRIO</span>
                     <h2 th:text="${sensorDTO.id == null ? 'Adicionar sensor' : 'Editar sensor'}">Adicionar sensor</h2>
-                    <p>Identificação livre e vínculo opcional. O perfil técnico legado permanece protegido.</p>
+                    <p>O identificador é gerado pelo sistema. Gerencie os vínculos exclusivamente na página Flanges.</p>
                 </div>
                 <span class="sensor-panel-icon" aria-hidden="true">⌁</span>
             </div>
@@ -104,11 +84,10 @@
                         <span class="sensor-field-error" th:errors="*{nomeSensor}"></span>
                     </div>
                     <div class="sensor-field sensor-field-wide">
-                        <label for="codigoIdentificacao">Código de identificação *</label>
-                        <input id="codigoIdentificacao" type="text" th:field="*{codigoIdentificacao}"
-                               placeholder="Ex.: SNS-FLG-001" maxlength="60" required th:readonly="${sensorDTO.id != null}">
-                        <small>Identificador único e permanente para preservar a rastreabilidade.</small>
-                        <span class="sensor-field-error" th:if="${#fields.hasErrors('codigoIdentificacao')}" th:errors="*{codigoIdentificacao}"></span>
+                        <label for="codigoIdentificacao">Identificador único · automático</label>
+                        <input id="codigoIdentificacao" type="text" readonly
+                               th:value="${sensorDTO.id == null ? 'Gerado ao salvar' : sensorDTO.codigoIdentificacao}">
+                        <small>Exemplo de padrão: SENSOR-0001. O identificador não pode ser alterado.</small>
                     </div>
 
                     <div class="sensor-field sensor-field-wide">
@@ -129,45 +108,6 @@
                     </div>
 
                     <div class="sensor-field sensor-field-wide">
-                        <label for="numeroSerie">Número de série</label>
-                        <input id="numeroSerie" type="text" th:field="*{numeroSerie}" placeholder="Número gravado no equipamento" maxlength="100">
-                    </div>
-
-                    <div class="sensor-field sensor-field-wide">
-                        <label for="flangeId">Flange de referência (opcional)</label>
-                        <select id="flangeId" th:field="*{flangeId}">
-                            <option value="">Nenhuma flange vinculada</option>
-                            <option th:each="flange : ${flangesDisponiveis}" th:value="${flange.id}"
-                                    th:text="${flange.nome_flange + ' · ' + (flange.unidade != null ? flange.unidade.nome : 'Sem unidade')}">Flange</option>
-                        </select>
-                        <small>Vínculo cadastral para rastreabilidade. A associação não comprova detecção de vazamento.</small>
-                        <span class="sensor-field-error" th:if="${#fields.hasErrors('flangeId')}" th:errors="*{flangeId}"></span>
-                    </div>
-
-                    <div class="sensor-field sensor-field-wide">
-                        <label for="status">Situação do equipamento *</label>
-                        <select id="status" th:field="*{status}" required>
-                            <option th:each="status : ${statusSensores}" th:value="${status}" th:text="${status.descricao}">Status</option>
-                        </select>
-                        <small>“Instalado” registra a condição informada pela equipe; não representa conexão ou leitura em tempo real.</small>
-                        <span class="sensor-field-error" th:if="${#fields.hasErrors('status')}" th:errors="*{status}"></span>
-                    </div>
-
-
-                    <div class="sensor-field">
-                        <label for="dataInstalacao">Data de instalação</label>
-                        <input id="dataInstalacao" type="date" th:field="*{dataInstalacao}">
-                    </div>
-                    <div class="sensor-field">
-                        <label for="ultimaCalibracao">Última calibração</label>
-                        <input id="ultimaCalibracao" type="date" th:field="*{ultimaCalibracao}">
-                    </div>
-                    <div class="sensor-field sensor-field-wide">
-                        <label for="proximaCalibracao">Próxima calibração prevista</label>
-                        <input id="proximaCalibracao" type="date" th:field="*{proximaCalibracao}">
-                    </div>
-
-                    <div class="sensor-field sensor-field-wide">
                         <label for="observacoes">Descrição / observações (opcional)</label>
                         <textarea id="observacoes" th:field="*{observacoes}" rows="3" maxlength="1000"
                                   placeholder="Ex.: posição de montagem, faixa de operação, referência do fabricante..."></textarea>
@@ -182,50 +122,7 @@
             </form>
         </section>
 
-        <aside class="sensor-panel sensor-coverage-panel">
-            <div class="sensor-panel-heading">
-                <div>
-                    <span class="sensor-panel-kicker">COBERTURA DO PROCESSO</span>
-                    <h2>Sensores por flange</h2>
-                    <p>Visualize os pontos instrumentados e os que ainda precisam de configuração.</p>
-                </div>
-            </div>
 
-            <div class="sensor-coverage-list" th:if="${!#lists.isEmpty(coberturaFlanges)}">
-                <article class="sensor-coverage-item" th:each="resumo : ${coberturaFlanges}">
-                    <div class="sensor-coverage-top">
-                        <div>
-                            <strong th:text="${resumo.nomeFlange}">Flange</strong>
-                            <span th:text="${resumo.unidade}">Unidade</span>
-                        </div>
-                        <span class="sensor-coverage-count"
-                              th:classappend="${resumo.totalSensores > 0 ? ' has-sensors' : ' no-sensors'}"
-                              th:text="${resumo.totalSensores + (resumo.totalSensores == 1 ? ' sensor' : ' sensores')}">0 sensores</span>
-                    </div>
-                    <div class="sensor-coverage-track">
-                        <span th:style="${'width:' + (resumo.totalSensores == 0 ? 0 : (resumo.instalados * 100 / resumo.totalSensores)) + '%'}"></span>
-                    </div>
-                    <div class="sensor-coverage-meta">
-                        <span th:text="${resumo.instalados + ' instalado(s)'}">0 instalados</span>
-                        <span th:if="${resumo.totalSensores == 0}">Ponto sem sensor associado</span>
-                    </div>
-                    <div class="sensor-type-tags" th:if="${!#lists.isEmpty(resumo.tiposSensores)}">
-                        <span th:each="tipo : ${resumo.tiposSensores}" th:text="${tipo}">Tipo</span>
-                    </div>
-                </article>
-            </div>
-
-            <div class="sensor-empty-coverage" th:if="${#lists.isEmpty(coberturaFlanges)}">
-                <strong>Nenhuma flange cadastrada.</strong>
-                <p>Você pode cadastrar sensores no inventário e associá-los posteriormente.</p>
-                <a th:href="@{/flange/cadastro}">Cadastrar flange →</a>
-            </div>
-
-            <div class="sensor-coverage-legend">
-                <span><i class="legend-dot legend-dot-green"></i> Instalado</span>
-                <span><i class="legend-dot legend-dot-gray"></i> Sem instalação confirmada</span>
-            </div>
-        </aside>
     </div>
 
     <section class="sensor-panel sensor-inventory-panel">
@@ -233,15 +130,15 @@
             <div>
                 <span class="sensor-panel-kicker">RASTREABILIDADE</span>
                 <h2>Inventário de sensores</h2>
-                <p>Consulte a identificação, o ponto associado e a situação de cada equipamento.</p>
+                <p>Consulte a identificação, disponibilidade e comunicação de cada equipamento.</p>
             </div>
             <span class="sensor-inventory-total" th:text="${totalSensores + (totalSensores == 1 ? ' registro' : ' registros')}">0 registros</span>
         </div>
 
         <div class="sensor-inventory-tools">
             <label for="sensorSearch">BUSCAR NO INVENTÁRIO</label>
-            <input id="sensorSearch" type="search" placeholder="Nome, código, modelo, tipo ou flange..." autocomplete="off">
-            <label for="sensorFiltro">FILTRAR POR VÍNCULO</label>
+            <input id="sensorSearch" type="search" placeholder="Nome, código, modelo ou tipo..." autocomplete="off">
+            <label for="sensorFiltro">FILTRAR POR DISPONIBILIDADE</label>
             <select id="sensorFiltro"><option value="ativos">Inventário ativo</option><option value="disponivel">Disponíveis</option><option value="vinculado">Em utilização</option><option value="indisponivel">Indisponíveis</option><option value="arquivado">Excluídos / histórico</option><option value="todos">Todos</option></select>
             <small th:text="${disponiveis + ' disponíveis · ' + emUtilizacao + ' vinculados'}"></small>
         </div>
@@ -252,16 +149,14 @@
                 <tr>
                     <th>Identificação</th>
                     <th>Tipo / Modelo</th>
-                    <th>Flange</th>
-                    <th>Unidade</th>
-                    <th>Situação</th>
-                    <th>Calibração</th>
+                    <th>Disponibilidade</th>
+                    <th>Comunicação</th>
                     <th>Ação</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(sensores)}">
-                    <td colspan="7" class="sensor-table-empty">Nenhum sensor cadastrado. Use o formulário acima para registrar o primeiro equipamento.</td>
+                    <td colspan="5" class="sensor-table-empty">Nenhum sensor cadastrado. Use o formulário acima para registrar o primeiro equipamento.</td>
                 </tr>
                 <tr th:each="sensor : ${sensores}" data-sensor-row th:attr="data-vinculo=${sensor.arquivado ? 'arquivado' : (sensor.flange != null ? 'vinculado' : (sensor.vinculoGerenciavel and sensor.status.name() == 'CADASTRADO' ? 'disponivel' : 'indisponivel'))}" th:hidden="${sensor.arquivado}">
                     <td>
@@ -272,22 +167,16 @@
                         <strong th:text="${sensor.tipoDescritivo}">Tipo</strong>
                         <small th:text="${(sensor.fabricante != null ? sensor.fabricante : 'Fabricante não informado') + (sensor.modelo != null ? ' · ' + sensor.modelo : '')}">Fabricante / modelo</small>
                     </td>
-                    <td th:text="${sensor.flange == null ? 'Disponível · sem flange' : sensor.flange.nome_flange}">Flange</td>
-                    <td th:text="${sensor.flange != null and sensor.flange.unidade != null ? sensor.flange.unidade.nome : 'Sem unidade'}">Unidade</td>
                     <td>
-                        <span class="sensor-status-pill" th:classappend="${sensor.status.classeCss}" th:text="${sensor.arquivado ? 'Excluído' : sensor.status.descricao}">Cadastrado</span>
-                        <small th:text="${comunicacao[sensor.id]}">Comunicação</small>
+                        <span class="sensor-status-pill" th:classappend="${sensor.status.classeCss}"
+                              th:text="${sensor.arquivado ? 'Excluído' : (sensor.flange != null ? 'Em utilização' : (sensor.vinculoGerenciavel and sensor.status.name() == 'CADASTRADO' ? 'Disponível' : 'Indisponível'))}">Disponível</span>
+                        <small th:if="${!sensor.arquivado}" th:text="${sensor.status.descricao}">Cadastrado</small>
                     </td>
-                    <td>
-                        <span class="sensor-calibration-overdue" th:if="${sensor.calibracaoVencida}">Vencida</span>
-                        <span class="sensor-calibration-ok" th:if="${sensor.proximaCalibracao != null and !sensor.calibracaoVencida}"
-                              th:text="${'Até ' + #temporals.format(sensor.proximaCalibracao, 'dd/MM/yyyy')}">Data</span>
-                        <span class="sensor-calibration-missing" th:if="${sensor.proximaCalibracao == null}">Não informada</span>
-                    </td>
+                    <td><strong th:text="${comunicacao[sensor.id]}">Comunicação</strong></td>
                     <td class="sensor-actions-cell">
                         <a class="sensor-edit-link" th:if="${!sensor.arquivado}" th:href="@{/sensores/editar/{id}(id=${sensor.id})}">Editar</a>
                         <form th:if="${!sensor.arquivado and sensor.flange == null}" th:action="@{/sensores/excluir/{id}(id=${sensor.id})}" method="post" onsubmit="return confirm('Excluir do inventário ativo? O histórico será preservado.');"><input type="hidden" name="confirmado" value="true"><button class="sensor-delete-button" type="submit">Excluir</button></form>
-                        <small th:if="${!sensor.arquivado and sensor.flange != null}">Desvincule antes de excluir</small>
+                        <small th:if="${!sensor.arquivado and sensor.flange != null}">Desvincule na página Flanges antes de excluir</small>
                         <form th:if="${!sensor.vinculoGerenciavel and !sensor.arquivado and sensor.status.name() == 'INSTALADO' and sensor.flange != null and sensor.flange.ativo}"
                               th:action="@{/sensores/token/{id}(id=${sensor.id})}" method="post"
                               onsubmit="return confirm('Gerar um novo token? O token anterior será invalidado imediatamente.');">
@@ -296,7 +185,7 @@
                     </td>
                 </tr>
                 <tr id="sensorSearchEmpty" hidden>
-                    <td colspan="7" class="sensor-table-empty">Nenhum sensor corresponde à pesquisa.</td>
+                    <td colspan="5" class="sensor-table-empty">Nenhum sensor corresponde à pesquisa.</td>
                 </tr>
                 </tbody>
             </table>
@@ -305,7 +194,7 @@
 
     <div class="sensor-integration-note">
         <span class="sensor-integration-icon">i</span>
-        <p><strong>Sobre as leituras:</strong> esta página mantém o inventário e a associação cadastral dos sensores às flanges. O cadastro ou o status “Instalado” não significa que o dispositivo esteja transmitindo dados. A leitura automática, alarmes reais e integração com CLP/IoT serão habilitados quando o hardware e o protocolo de comunicação forem conectados.</p>
+        <p><strong>Sobre as leituras:</strong> esta página mantém somente o inventário; os vínculos são gerenciados na página Flanges. O cadastro ou o status “Instalado” não significa que o dispositivo esteja transmitindo dados. A leitura automática, alarmes reais e integração com CLP/IoT serão habilitados quando o hardware e o protocolo de comunicação forem conectados.</p>
     </div>
 </main>
 
