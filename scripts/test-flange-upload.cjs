@@ -44,4 +44,9 @@ test('arquivo acima do limite impede envio; remover seleção permite salvar', (
     bloqueado=false;
     handlers.submit({preventDefault(){bloqueado=true;}});
     assert.equal(bloqueado,false);
+    assert.equal(input.form.enctype,'application/x-www-form-urlencoded');
+    selected=[foto(1024)];
+    handlers.change();
+    handlers.submit({preventDefault(){assert.fail('Foto válida não deve bloquear o envio');}});
+    assert.equal(input.form.enctype,'multipart/form-data');
 });

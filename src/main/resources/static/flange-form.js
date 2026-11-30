@@ -64,6 +64,7 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
             opt.dataset.situacao = sensor.situacao;
             opt.dataset.confirmavel = String(sensor.confirmavel);
             opt.dataset.instalado = String(sensor.instalado);
+            opt.dataset.vinculado = String(sensor.vinculado);
             frag.append(opt);
         }
         if (escolha && !Array.from(frag.children).some(opt=>opt.value===escolha)) {
@@ -160,7 +161,13 @@ function configurarUploadFlange(documento) {
         if (!validar()) {
             evento.preventDefault();
             input.reportValidity();
+            return;
         }
+        // Sem nova foto, enviar apenas os campos do formulário. A imagem atual
+        // permanece no servidor; não é necessário passar pelo parser multipart.
+        input.form.enctype = input.files?.length
+            ? "multipart/form-data"
+            : "application/x-www-form-urlencoded";
     });
     validar();
 }

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Arquivo muito grande | FlangeGuard</title>
+    <title>Envio acima do limite | FlangeGuard</title>
     <script th:src="@{/theme.js}"></script>
     <link rel="stylesheet" th:href="@{/theme.css}">
     <style>
@@ -20,8 +20,8 @@
 <main>
     <small>FLANGEGUARD · HTTP 413</small>
     <h1>Arquivo muito grande</h1>
-    <p>O servidor recusou o envio porque a requisição ultrapassou o limite de tamanho. As alterações desse envio não foram processadas.</p>
-    <p>Volte pelo botão do navegador e escolha uma foto JPEG ou PNG de até 2 MB, ou remova a seleção para salvar sem trocar a foto. Se os campos não forem restaurados pelo navegador, preencha-os novamente.</p>
+    <p>O servidor recusou o envio porque a requisição ultrapassou um limite de tamanho ou de quantidade de campos. As alterações desse envio não foram processadas.</p>
+    <p>Volte ao formulário. Se você selecionou uma foto, utilize JPEG ou PNG de até 2 MB. Caso não tenha selecionado uma foto, recarregue o formulário e tente salvar novamente. Se o erro continuar, informe o código HTTP 413 ao administrador.</p>
     <p><a th:href="@{/flange/listagem}">Ir para a listagem de flanges</a></p>
 </main>
 </body>
