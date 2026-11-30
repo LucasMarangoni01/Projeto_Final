@@ -43,7 +43,7 @@
         Reative a unidade antes de restaurar esta flange.
     </div>
     <div th:if="${param.sucesso != null}" class="badge ok-b" style="margin-bottom:16px;"
-         th:text="${param.sucesso[0] == 'arquivada' ? 'Flange arquivada. Histórico e vínculos preservados.' : 'Flange restaurada.'}">
+         th:text="${param.sucesso[0] == 'arquivada' ? 'Flange arquivada. Histórico e vínculos preservados.' : (param.sucesso[0] == 'cadastrada' ? 'Flange cadastrada com sucesso.' : (param.sucesso[0] == 'atualizada' ? 'Flange e vínculos atualizados com sucesso.' : 'Flange restaurada.'))}">
         Operação concluída.
     </div>
 
