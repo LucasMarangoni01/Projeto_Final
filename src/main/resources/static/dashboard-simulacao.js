@@ -11,7 +11,7 @@
         'FALHA_SENSOR', 'LEITURA_DESATUALIZADA', 'ATENCAO']);
     const CODIGOS = new Set([...PROBLEMAS, 'NORMAL', 'MANUTENCAO',
         'SEM_SENSOR', 'NAO_INSTALADO', 'AGUARDANDO_DADOS',
-        'LEITURA_DESATUALIZADA']);
+        'LEITURA_DESATUALIZADA', 'LEITURA_RECENTE']);
 
     // Logica pura usada tambem nos testes automatizados (Node.js).
     function prioridadeOrdenacao(estado) {
@@ -404,8 +404,16 @@
                     if (types) { types.hidden = !item.tipos; types.textContent = item.tipos ? 'Tipos: ' + item.tipos : ''; }
                     if (equipment) { equipment.hidden = !item.equipamentos; equipment.textContent = item.equipamentos || ''; }
                     if (communication) { communication.hidden = !item.comunicacao; communication.textContent = item.comunicacao || ''; }
+                    const reading = mapaPorId.get(String(item.flangeId))?.querySelector('.plant-node-reading');
+                    if (reading) {
+                        reading.textContent = item.ultimaTemperatura == null ? 'SEM DADOS' :
+                            Number(item.ultimaTemperatura).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' °C';
+                    }
+                    if (equipment) equipment.title = item.ultimaLeituraEm
+                        ? 'Última leitura válida: ' + new Date(item.ultimaLeituraEm).toLocaleString('pt-BR') : 'Nenhuma leitura válida';
                 }
                 const totais = {
+                    dashboardNormais: dados.estadosFlanges.filter(e=>e.codigo==='NORMAL').length,
                     dashboardSensoresTotal: dados.inventario.reduce((n,i)=>n + (Number(i.total)||0),0),
                     dashboardSensoresInstalados: dados.inventario.reduce((n,i)=>n + (Number(i.instalados)||0),0),
                     dashboardFlangesSemSensor: dados.inventario.filter(i=>Number(i.total)===0).length
