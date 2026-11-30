@@ -253,7 +253,7 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(StatusSensor.INSTALADO, instalado.getStatus());
         assertNotNull(instalado.getDataInstalacao());
         assertNull(instalado.getTokenHardwareHash());
-        assertEquals("Aguardando dados", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
+        assertEquals("Integração pendente", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
 
         // Objeto separado reproduz os dados recebidos do formulário de edição.
         Flange alteracao = new Flange();
@@ -291,11 +291,32 @@ class MySqlPersistenceIntegrationTest {
         var atual = vinculos.opcoes(a.getId()).stream().filter(o -> o.id().equals(id)).findFirst().orElseThrow();
         assertTrue(atual.vinculado());
         assertTrue(atual.selecionavel());
-        assertFalse(atual.confirmavel());
+        assertTrue(atual.confirmavel());
+        assertTrue(atual.instalado());
+        var dataInstalacao = sensores.findById(id).orElseThrow().getDataInstalacao();
+        vinculos.salvar(a, id.toString(), true);
+        assertEquals(dataInstalacao, sensores.findById(id).orElseThrow().getDataInstalacao());
         vinculos.salvar(a, "");
         em.flush();
         em.clear();
         assertTrue(vinculos.opcoes(b.getId()).stream().anyMatch(o -> o.id().equals(id) && o.selecionavel()));
+    }
+
+    @Test
+    void seletorExcluiInstrumentacaoLegadaSemApagarRegistro() {
+        Unidade unidade = unidades.save(new Unidade("Teste seletor legado", "Laboratório", true));
+        Flange flange = criarFlange(unidade, "F-LEGADO");
+        Sensor legado = criarSensor(flange, "COD-MK-TESTE");
+        Sensor novo = new Sensor();
+        novo.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        novo.setCodigoIdentificacao("SENSOR-SELETOR-TESTE");
+        sensores.saveAndFlush(novo);
+        Long legadoId = legado.getId();
+        Long novoId = novo.getId();
+        em.clear();
+        assertTrue(vinculos.opcoes(flange.getId()).stream().noneMatch(o -> o.id().equals(legadoId)));
+        assertTrue(vinculos.opcoes(flange.getId()).stream().anyMatch(o -> o.id().equals(novoId)));
+        assertEquals(flange.getId(), sensores.findById(legadoId).orElseThrow().getFlange().getId());
     }
 
     @Test
