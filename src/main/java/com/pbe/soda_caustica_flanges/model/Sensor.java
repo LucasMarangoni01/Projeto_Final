@@ -34,9 +34,12 @@ public class Sensor {
     @Column(name = "numero_serie", length = 100)
     private String numeroSerie;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "flange_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "flange_id")
     private Flange flange;
+
+    @Column(name = "vinculado_em")
+    private LocalDateTime vinculadoEm;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
@@ -109,6 +112,21 @@ public class Sensor {
 
     public Flange getFlange() { return flange; }
     public void setFlange(Flange flange) { this.flange = flange; }
+
+    public LocalDateTime getVinculadoEm() { return vinculadoEm; }
+
+    /** Alteração cadastral; não instala nem aciona equipamento. */
+    public void alterarVinculo(Flange destino) {
+        Long anterior = flange == null ? null : flange.getId();
+        Long novo = destino == null ? null : destino.getId();
+        if (java.util.Objects.equals(anterior, novo)) return;
+        flange = destino;
+        vinculadoEm = destino == null ? null : LocalDateTime.now();
+        if (getStatus() != StatusSensor.DESATIVADO) status = StatusSensor.CADASTRADO;
+        dataInstalacao = null;
+        tokenHardwareHash = null;
+        tokenHardwareGeradoEm = null;
+    }
 
     public StatusSensor getStatus() {
         return status == null ? StatusSensor.CADASTRADO : status;
