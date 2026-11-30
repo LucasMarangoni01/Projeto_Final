@@ -42,6 +42,7 @@ public class VinculoSensorGasService {
     @Transactional(readOnly = true)
     public List<Opcao> opcoes(Long flangeId) {
         List<Sensor> elegiveis = sensores.findAllByOrderByCodigoIdentificacaoAsc().stream()
+                .filter(Sensor::isVinculoGerenciavel)
                 .filter(s -> !s.isArquivado())
                 .toList();
         List<Long> ids = elegiveis.stream().filter(s -> pertence(s, flangeId) && s.getStatus() == StatusSensor.INSTALADO)
@@ -55,7 +56,7 @@ public class VinculoSensorGasService {
             boolean vinculado = pertenceAqui && s.isVinculoGerenciavel();
             boolean livre = s.getFlange() == null && s.getStatus() == StatusSensor.CADASTRADO;
             boolean selecionavel = s.isVinculoGerenciavel() && (vinculado || livre);
-            boolean confirmavel = selecionavel && s.getStatus() == StatusSensor.CADASTRADO;
+            boolean confirmavel = selecionavel && (s.getStatus() == StatusSensor.CADASTRADO || s.getStatus() == StatusSensor.INSTALADO);
             String situacao;
             if (s.getFlange() != null && !pertenceAqui) {
                 situacao = "Indisponível · vinculado a " + s.getFlange().getNomeFlange()
@@ -65,7 +66,7 @@ public class VinculoSensorGasService {
             } else if (vinculado) {
                 situacao = s.getStatus() == StatusSensor.INSTALADO
                         ? "Instalado · " + EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).getComunicacao()
-                                + " · " + EstadoComunicacaoSensor.integracao(s)
+
                         : EstadoComunicacaoSensor.rotuloInstalacao(s);
             } else if (livre) {
                 situacao = "Disponível";
