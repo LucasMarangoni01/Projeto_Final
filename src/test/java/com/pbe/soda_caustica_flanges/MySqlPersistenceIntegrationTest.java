@@ -163,6 +163,33 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(0, sensores.countByFlange_Id(b.getId()));
     }
 
+    @Test
+    void cadastroNovoComSensorEOutroSemSensor() {
+        Unidade unidade = unidades.save(new Unidade("Teste Cadastro Gás", "Laboratório", true));
+        Sensor livre = new Sensor();
+        livre.setTipo(TipoSensor.DETECCAO_GAS);
+        livre.setCodigoIdentificacao("GAS-CAD-NOVO");
+        sensores.saveAndFlush(livre);
+        Flange dados = new Flange();
+        dados.setNomeFlange("F-NOVO-GAS");
+        dados.setLocalizacao("Laboratório");
+        dados.setDataEntrada(LocalDate.now());
+        dados.setTempAmbiente(22.0);
+        dados.setUnidade(unidade);
+        Flange novo = vinculos.salvar(dados, livre.getId().toString());
+        assertEquals(novo.getId(), livre.getFlange().getId());
+        Flange sem = new Flange();
+        sem.setNomeFlange("F-NOVO-SEM");
+        sem.setLocalizacao("Laboratório");
+        sem.setDataEntrada(LocalDate.now());
+        sem.setTempAmbiente(22.0);
+        sem.setUnidade(unidade);
+        Flange salvoSem = vinculos.salvar(sem, "");
+        assertEquals(0, sensores.countByFlange_Id(salvoSem.getId()));
+        assertThrows(IllegalArgumentException.class, () -> vinculos.salvar(salvoSem, livre.getId().toString()));
+        assertEquals(novo.getId(), livre.getFlange().getId());
+    }
+
     private Flange criarFlange(Unidade unidade, String nome) {
         Flange flange = new Flange();
         flange.setNomeFlange(nome);
