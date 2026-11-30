@@ -170,7 +170,7 @@
                     <td>
                         <span class="sensor-status-pill" th:classappend="${sensor.status.classeCss}"
                               th:text="${sensor.arquivado ? 'Excluído' : (sensor.flange != null ? 'Em utilização' : (sensor.vinculoGerenciavel and sensor.status.name() == 'CADASTRADO' ? 'Disponível' : 'Indisponível'))}">Disponível</span>
-                        <small th:if="${!sensor.arquivado}" th:text="${sensor.status.descricao}">Cadastrado</small>
+                        <small th:if="${!sensor.arquivado}" th:text="${instalacao[sensor.id]}">Cadastrado</small>
                     </td>
                     <td><strong th:text="${comunicacao[sensor.id]}">Comunicação</strong></td>
                     <td class="sensor-actions-cell">
