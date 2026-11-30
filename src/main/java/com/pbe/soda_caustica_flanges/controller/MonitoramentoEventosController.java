@@ -122,17 +122,26 @@ public class MonitoramentoEventosController {
                                 ultimaPorSensor, horarioConsulta, prazoLeituraMinutos)))
                 .toList();
 
+        List<InventarioFlange> inventario = permitidas.stream().map(flange -> {
+            List<Sensor> vinculados = sensoresPorFlange.getOrDefault(flange.getId(), List.of());
+            return new InventarioFlange(flange.getId(), vinculados.size(),
+                    vinculados.stream().filter(s -> s.getStatus() == StatusSensor.INSTALADO).count(),
+                    vinculados.stream().map(Sensor::getTipoDescritivo).distinct().collect(Collectors.joining(", ")),
+                    vinculados.stream().map(s -> s.getNomeSensor() + " · " + (s.getModelo() == null ? "Modelo não informado" : s.getModelo()) + " · " + s.getCodigoIdentificacao()).collect(Collectors.joining("; ")));
+        }).toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new Painel(
                         recentes.stream().map(EventoMonitoramentoDTO::de).toList(),
                         flangesEmAlerta,
                         totalAtivos,
-                        estados
+                        estados, inventario
                 ));
     }
 
+    public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos) {}
+
     public record Painel(List<EventoMonitoramentoDTO> eventos, List<Long> idsFlangesEmAlerta, long totalAlertasAtivos,
-                         List<EstadoVisualFlangeDTO> estadosFlanges) {
+                         List<EstadoVisualFlangeDTO> estadosFlanges, List<InventarioFlange> inventario) {
     }
 }
