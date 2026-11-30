@@ -75,3 +75,17 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+    const flange = document.getElementById("flangeId");
+    const tipo = document.getElementById("tipo");
+    const status = document.getElementById("status");
+    if (!flange || !tipo || !status) return;
+    function atualizar() {
+        flange.required = tipo.value !== "DETECCAO_GAS" || status.value === "INSTALADO";
+        if (!flange.value && status.value === "INSTALADO") flange.setCustomValidity("Selecione uma flange ou altere o status cadastral.");
+        else flange.setCustomValidity("");
+    }
+    [flange,tipo,status].forEach(el=>el.addEventListener("change",atualizar));
+    atualizar();
+});
