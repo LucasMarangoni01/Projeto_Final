@@ -174,7 +174,7 @@
                 </div>
 
                 <div class="form-group" th:if="${ehAdmin}">
-                    <label for="sensorGasId">Sensor de gás (opcional)</label>
+                    <label for="sensorGasId">Sensor (opcional)</label>
                     <select id="sensorGasId" name="sensorGasId" aria-describedby="sensorGasAjuda">
                         <option value="" th:selected="${sensorGasSelecionado == ''}">Nenhum sensor vinculado</option>
                         <option value="manter" th:if="${#lists.size(sensoresGasAtuais) > 1}"
@@ -182,11 +182,11 @@
                         <option th:each="sensor : ${opcoesSensoresGas}" th:value="${sensor.id}"
                                 th:selected="${sensorGasSelecionado == #strings.toString(sensor.id)}"
                                 th:text="${sensor.rotulo}"
-                                th:attr="data-situacao=${sensor.situacao}">Sensor de gás</option>
+                                th:attr="data-situacao=${sensor.situacao}">Sensor</option>
                     </select>
                     <small id="sensorGasAjuda">Vínculo cadastral. Não instala nem confirma comunicação do dispositivo.</small>
                     <small th:if="${#lists.isEmpty(opcoesSensoresGas)}">Nenhum sensor disponível. Cadastre um no inventário de sensores ou continue sem sensor.</small>
-                    <small th:if="${#lists.size(sensoresGasAtuais) > 1}">Há múltiplos vínculos legados. Manter preserva todos; escolher um ou nenhum altera somente os vínculos de gás.</small>
+                    <small th:if="${#lists.size(sensoresGasAtuais) > 1}">Há múltiplos vínculos legados. Manter preserva todos; escolher um ou nenhum altera somente os vínculos do inventário.</small>
                     <div th:each="sensor : ${sensoresGasAtuais}">
                         <small th:text="${sensor.rotulo + ' — ' + sensor.situacao}">Sensor associado</small>
                     </div>
