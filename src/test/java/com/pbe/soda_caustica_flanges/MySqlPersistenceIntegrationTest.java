@@ -37,6 +37,7 @@ class MySqlPersistenceIntegrationTest {
     @Autowired private IncidenteRepository incidentes;
     @Autowired private TesteEmergenciaRepository testes;
     @Autowired private jakarta.persistence.EntityManager em;
+    @Autowired private com.pbe.soda_caustica_flanges.service.VinculoSensorGasService vinculos;
 
     @Test
     void consultasDoDashboardRetornamSomenteLeiturasAtuais() {
@@ -123,6 +124,43 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(StatusAlarme.EM_MANUTENCAO, atualizado.getStatusAlarme());
         assertEquals("operador@example.com", atualizado.getAtendimentoPorEmail());
         assertEquals("Verificação", atualizado.getJustificativaReconhecimento());
+    }
+
+    @Test
+    void vinculoOpcionalSubstituicaoEHistorico() {
+        Unidade unidade = unidades.save(new Unidade("Teste Vínculo", "Laboratório", true));
+        Flange a = criarFlange(unidade, "F-GAS-01");
+        Flange b = criarFlange(unidade, "F-GAS-02");
+        Sensor primeiro = new Sensor();
+        primeiro.setTipo(TipoSensor.DETECCAO_GAS);
+        primeiro.setCodigoIdentificacao("GAS-LIVRE-01");
+        sensores.saveAndFlush(primeiro);
+        Sensor segundo = new Sensor();
+        segundo.setTipo(TipoSensor.DETECCAO_GAS);
+        segundo.setCodigoIdentificacao("GAS-LIVRE-02");
+        sensores.saveAndFlush(segundo);
+        assertEquals(0, sensores.countByFlange_Id(a.getId()));
+        vinculos.salvar(a, primeiro.getId().toString());
+        assertEquals(a.getId(), primeiro.getFlange().getId());
+        assertEquals(1, sensores.countByFlange_Id(a.getId()));
+        // Registro sintético apenas no banco descartável, sem emitir telemetria.
+        LeituraSensor antiga = new LeituraSensor();
+        antiga.setSensor(primeiro);
+        antiga.setFlange(a);
+        antiga.setCodigoMensagem("fixture-vinculo");
+        antiga.setRecebidaEm(LocalDateTime.now().plusSeconds(1));
+        antiga.setTemperatura(20.0);
+        leituras.saveAndFlush(antiga);
+        vinculos.salvar(a, segundo.getId().toString());
+        assertNull(primeiro.getFlange());
+        assertEquals(a.getId(), segundo.getFlange().getId());
+        vinculos.salvar(b, primeiro.getId().toString());
+        assertEquals(b.getId(), primeiro.getFlange().getId());
+        assertTrue(leituras.findUltimasPorSensores(List.of(primeiro.getId())).isEmpty());
+        assertEquals(a.getId(), leituras.findById(antiga.getId()).orElseThrow().getFlange().getId());
+        vinculos.salvar(b, "");
+        assertNull(primeiro.getFlange());
+        assertEquals(0, sensores.countByFlange_Id(b.getId()));
     }
 
     private Flange criarFlange(Unidade unidade, String nome) {
