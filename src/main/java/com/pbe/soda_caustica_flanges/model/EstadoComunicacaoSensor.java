@@ -17,10 +17,17 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
     public String getComunicacao() {
         return switch (codigo) {
             case "LEITURA_RECENTE" -> "Online";
-            case "AGUARDANDO_DADOS", "LEITURA_DESATUALIZADA" -> "Offline";
+            case "AGUARDANDO_DADOS" -> "Aguardando dados";
+            case "LEITURA_DESATUALIZADA" -> "Offline";
+            case "NAO_INSTALADO" -> "Aguardando instalação";
             case "SEM_SENSOR" -> "Sem sensor";
             default -> "Não confirmada";
         };
+    }
+
+    public static String rotuloInstalacao(Sensor sensor) {
+        if (sensor.getStatus() == StatusSensor.CADASTRADO && sensor.getFlange() != null) return "Aguardando instalação";
+        return sensor.getStatus().getDescricao();
     }
 
     public static EstadoComunicacaoSensor avaliar(
@@ -32,7 +39,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (sensores.isEmpty()) {
             return new EstadoComunicacaoSensor(
-                    "SEM_SENSOR", "SEM SENSOR VINCULADO",
+                    "SEM_SENSOR", "SEM SENSOR",
                     "Nenhum sensor vinculado. Sem monitoramento automático; o status cadastral não comprova segurança.",
                     10);
         }
@@ -43,7 +50,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (instalados.isEmpty()) {
             return new EstadoComunicacaoSensor(
-                    "NAO_INSTALADO", "SENSOR NÃO INSTALADO",
+                    "NAO_INSTALADO", "AGUARDANDO INSTALAÇÃO",
                     "Há sensor cadastrado, mas nenhum marcado como instalado. "
                             + "O cadastro não confirma conexão física nem comunicação.",
                     15);
@@ -71,7 +78,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         // aparecer como se nunca tivesse transmitido.
         if (semAtualizacao > 0) {
             return new EstadoComunicacaoSensor(
-                    "LEITURA_DESATUALIZADA", "SEM DADOS RECENTES",
+                    "LEITURA_DESATUALIZADA", "OFFLINE",
                     semAtualizacao + " sensor(es) instalado(s) já enviaram leituras, "
                             + "mas não há leitura válida recente dentro da referência de "
                             + prazo + " minutos. Possível interrupção: verifique a comunicação; "
@@ -81,7 +88,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (semPrimeiraLeitura > 0) {
             return new EstadoComunicacaoSensor(
-                    "AGUARDANDO_DADOS", "AGUARDANDO DADOS DO SENSOR",
+                    "AGUARDANDO_DADOS", "AGUARDANDO DADOS",
                     semPrimeiraLeitura + " sensor(es) marcado(s) como instalado(s) "
                             + "ainda não enviaram a primeira leitura. A integração do "
                             + "hardware pode estar pendente; comunicação não confirmada.",
@@ -89,7 +96,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         }
 
         return new EstadoComunicacaoSensor(
-                "LEITURA_RECENTE", "LEITURA RECEBIDA",
+                "LEITURA_RECENTE", "ONLINE",
                 "Há leitura registrada recentemente, sem confirmação de segurança "
                         + "da flange ou de detecção de soda cáustica.",
                 0);
