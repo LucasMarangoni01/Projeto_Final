@@ -133,6 +133,11 @@ public class FlangeController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(vinculos.opcoes(flangeId));
     }
 
+    @ModelAttribute("limiteFotoBytes")
+    public long limiteFotoBytes() {
+        return FotoFlangeService.TAMANHO_MAXIMO;
+    }
+
     @GetMapping("/flange/cadastro")
     public String cadastro(
             Model model,
