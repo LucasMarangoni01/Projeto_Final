@@ -32,6 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let consultando = false;
     // Não substitui a escolha de um administrador nem desvincula silenciosamente.
     let escolha = campo.value;
+    let confirmacaoEditada = false;
     let assinaturaInicial = null;
     let vinculosMudaram = false;
     let ultimaResposta = null;
@@ -40,6 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const valido = !!selecionado && !selecionado.disabled;
         confirmar.disabled = !valido || selecionado.dataset.confirmavel !== "true";
         if (confirmar.disabled) confirmar.checked = false;
+        else if (!confirmacaoEditada && selecionado.dataset.instalado === "true") confirmar.checked = true;
         situacao.textContent = escolha ? (selecionado?.dataset.situacao || "") : "";
         campo.setCustomValidity(vinculosMudaram
             ? "O vínculo desta flange mudou em outra sessão. Recarregue o formulário antes de salvar."
@@ -80,9 +82,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     campo.addEventListener("change", () => {
         escolha = campo.value;
+        confirmacaoEditada = false;
         confirmar.checked = false;
         atualizar();
     });
+    confirmar.addEventListener("change", () => { confirmacaoEditada = true; });
     campo.form?.addEventListener("submit", e => {
         atualizar();
         if (!campo.checkValidity()) { e.preventDefault(); campo.reportValidity(); }

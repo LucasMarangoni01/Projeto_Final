@@ -159,4 +159,16 @@ class EstadoComunicacaoSensorTest {
         sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
         assertFalse(EstadoComunicacaoSensor.leituraValida(sensor, registro));
     }
+
+    @Test
+    void sensorGenericoInstaladoSemPerfilNaoAguardaLeituraImpossivel() {
+        Sensor sensor = sensor(15, StatusSensor.INSTALADO);
+        for (TipoSensor tipo : List.of(TipoSensor.INVENTARIO_GENERICO, TipoSensor.DETECCAO_GAS)) {
+            sensor.setTipo(tipo);
+            var estado = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(), AGORA, 15);
+            assertEquals("INTEGRACAO_PENDENTE", estado.codigo());
+            assertEquals("Integração pendente", estado.getComunicacao());
+            assertEquals("Não avaliado", estado.monitoramento());
+        }
+    }
 }

@@ -68,6 +68,10 @@ jobs:
       DB_URL: jdbc:mysql://127.0.0.1:3306/flangeguard_ci
       DB_USERNAME: fg_ci
       DB_PASSWORD: only_ephemeral_ci_database
+      # Sobrescreve a configuração local somente no processo de teste.
+      SPRING_DATASOURCE_URL: jdbc:mysql://127.0.0.1:3306/flangeguard_ci
+      SPRING_DATASOURCE_USERNAME: fg_ci
+      SPRING_DATASOURCE_PASSWORD: only_ephemeral_ci_database
       TEST_MYSQL_URL: jdbc:mysql://127.0.0.1:3306/flangeguard_ci
     steps:
       - name: Checkout repository
