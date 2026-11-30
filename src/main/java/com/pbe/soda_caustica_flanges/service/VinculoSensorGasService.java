@@ -35,7 +35,7 @@ public class VinculoSensorGasService {
         public boolean isSelecionavel() { return selecionavel; }
         public boolean isConfirmavel() { return confirmavel; }
         public String getRotulo() {
-            return nome + " · " + modelo + " · " + identificador + (selecionavel ? "" : " — " + situacao);
+            return nome + " · " + modelo + " · " + identificador + (!selecionavel || situacao.startsWith("Disponível para compartilhamento") ? " — " + situacao : "");
         }
     }
 
