@@ -106,9 +106,12 @@ public class MonitoramentoEventosController {
                 ultimaPorSensor.put(leitura.getSensor().getId(), leitura);
             }
         }
-        Map<Long, List<Sensor>> sensoresPorFlange = sensoresPermitidos.stream()
-                .filter(s -> s.getFlange() != null && s.getFlange().getId() != null)
-                .collect(Collectors.groupingBy(s -> s.getFlange().getId()));
+        Map<Long, List<Sensor>> sensoresPorFlange = new HashMap<>();
+        for (Sensor sensor : sensoresPermitidos) {
+            for (Flange f : sensor.getFlangesVinculadas()) {
+                sensoresPorFlange.computeIfAbsent(f.getId(), id -> new java.util.ArrayList<>()).add(sensor);
+            }
+        }
         LocalDateTime horarioConsulta = LocalDateTime.now();
         Map<Long, List<Incidente>> ativosPorFlange = ativos.stream()
                 .filter(i -> i.getFlange() != null && i.getFlange().getId() != null)
@@ -148,13 +151,13 @@ public class MonitoramentoEventosController {
                         recentes.stream().map(EventoMonitoramentoDTO::de).toList(),
                         flangesEmAlerta,
                         totalAtivos,
-                        estados, inventario
+                        estados, inventario, sensoresPermitidos.size(), idsInstalados.size()
                 ));
     }
 
     public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos, String comunicacao, Double ultimaTemperatura, String ultimaLeituraEm) {}
 
     public record Painel(List<EventoMonitoramentoDTO> eventos, List<Long> idsFlangesEmAlerta, long totalAlertasAtivos,
-                         List<EstadoVisualFlangeDTO> estadosFlanges, List<InventarioFlange> inventario) {
+                         List<EstadoVisualFlangeDTO> estadosFlanges, List<InventarioFlange> inventario, int totalSensores, int totalSensoresInstalados) {
     }
 }
