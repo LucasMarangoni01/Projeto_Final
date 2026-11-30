@@ -31,5 +31,12 @@ public class MigracaoVinculoOpcionalSensor implements ApplicationRunner {
         if ("NO".equalsIgnoreCase(colunas.getFirst())) {
             jdbc.execute("ALTER TABLE sensor_monitoramento MODIFY COLUMN flange_id BIGINT NULL");
         }
+        var tipos = jdbc.queryForList("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sensor_monitoramento' AND COLUMN_NAME = 'tipo'", String.class);
+        if (tipos.size() == 1 && tipos.getFirst().toLowerCase(java.util.Locale.ROOT).startsWith("enum(") && !tipos.getFirst().contains("'INVENTARIO_GENERICO'")) {
+            String tipo = tipos.getFirst();
+            // Só amplia uma lista de constantes conhecidas, sem interpolar valores de cadastro.
+            if (!tipo.matches("enum\\('[A-Z_]+'(?:,'[A-Z_]+')*\\)")) throw new IllegalStateException("Tipo legado inesperado; revise a migração do inventário.");
+            jdbc.execute("ALTER TABLE sensor_monitoramento MODIFY COLUMN tipo " + tipo.substring(0, tipo.length() - 1) + ",'INVENTARIO_GENERICO') NOT NULL");
+        }
     }
 }
