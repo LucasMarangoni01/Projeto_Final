@@ -200,9 +200,11 @@ class MySqlPersistenceIntegrationTest {
         dto.setNomeSensor("Instrumento X");
         dto.setModelo("Modelo livre");
         dto.setTipoDescritivo("Categoria personalizada");
-        dto.setCodigoIdentificacao("INV-001");
+        dto.setCodigoIdentificacao("IGNORADO");
         Sensor sensor = inventario.salvar(dto);
         Long id = sensor.getId();
+        String codigo = sensor.getCodigoIdentificacao();
+        assertTrue(codigo.matches("SENSOR-[0-9]{4,}"));
         em.clear();
         Sensor recarregado = sensores.findById(id).orElseThrow();
         assertEquals("Categoria personalizada", recarregado.getTipoDescritivo());
@@ -221,7 +223,10 @@ class MySqlPersistenceIntegrationTest {
         assertTrue(arquivado.isArquivado());
         assertEquals("Instrumento atualizado", arquivado.getNomeSensor());
         assertTrue(vinculos.opcoes(flange.getId()).stream().noneMatch(o -> o.id().equals(id)));
-        assertTrue(sensores.existsByCodigoIdentificacaoIgnoreCase("INV-001"));
+        assertTrue(sensores.existsByCodigoIdentificacaoIgnoreCase(codigo));
+        Sensor outro = inventario.salvar(dto);
+        assertNotEquals(codigo, outro.getCodigoIdentificacao());
+        assertTrue(outro.getCodigoIdentificacao().matches("SENSOR-[0-9]{4,}"));
     }
 
     private Flange criarFlange(Unidade unidade, String nome) {
