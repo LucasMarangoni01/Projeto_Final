@@ -185,7 +185,7 @@
                                 th:text="${sensor.rotulo}"
                                 th:disabled="${!sensor.selecionavel}" th:attr="data-situacao=${sensor.situacao},data-instalado=${sensor.instalado},data-confirmavel=${sensor.confirmavel},data-vinculado=${sensor.vinculado}">Sensor</option>
                     </select>
-                    <div class="flange-install-confirm"><label for="confirmarInstalacao"><input type="checkbox" id="confirmarInstalacao" name="confirmarInstalacao" value="true" th:checked="${confirmarInstalacao == true}"> Registrar instalação já confirmada pela equipe responsável</label><small id="sensorGasAjuda">Instalação e comunicação são estados independentes.</small></div>
+                    <div class="flange-install-confirm"><label for="confirmarInstalacao"><input type="checkbox" id="confirmarInstalacao" name="confirmarInstalacao" value="true" th:checked="${confirmarInstalacao == true}"> Confirmar instalação física já realizada</label><small id="sensorGasAjuda">A caixa vem marcada quando a instalação já está registrada. Desmarcá-la não cancela a instalação anterior. Comunicação depende de leituras válidas.</small></div>
                     <small id="sensorGasDisponibilidade" role="status" th:text="${haSensorSelecionavel ? '' : 'Nenhum sensor livre ou selecionável no momento.'}"></small><small id="sensorGasConsulta" role="status"></small>
                     <small th:if="${#lists.size(sensoresGasAtuais) > 1}">Há múltiplos vínculos legados. Manter preserva todos; escolher um ou nenhum altera somente os vínculos do inventário.</small>
                     <small id="sensorGasSituacao" role="status"></small>
