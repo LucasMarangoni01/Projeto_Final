@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", () => {
     const unidadeSelect = document.getElementById("unidadeId");
     const localizacaoInput = document.getElementById("localizacao");
 
@@ -21,7 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     preencherLocalizacao();
 });
 
-document.addEventListener("DOMContentLoaded", function () {
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () {
     const campo = document.getElementById("sensorGasId");
     const situacao = document.getElementById("sensorGasSituacao");
     const confirmar = document.getElementById("confirmarInstalacao");
@@ -117,3 +117,57 @@ document.addEventListener("DOMContentLoaded", function () {
     setInterval(consultar,7000);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)consultar();});
 });
+
+
+// Valida o arquivo antes do envio multipart, sem modificar os demais campos.
+function validarFotoFlange(arquivo, limite) {
+    if (!arquivo) return "";
+    if (arquivo.size > limite) {
+        return "A foto ultrapassa 2 MB. Escolha uma imagem menor ou remova a seleção para salvar sem trocar a foto.";
+    }
+    if (!/\.(jpe?g|png)$/i.test(arquivo.name) ||
+        (arquivo.type && !["image/jpeg", "image/jpg", "image/png", "application/octet-stream"].includes(arquivo.type))) {
+        return "Selecione uma imagem JPEG ou PNG.";
+    }
+    if (arquivo.size === 0) return "O arquivo selecionado está vazio.";
+    return "";
+}
+
+function configurarUploadFlange(documento) {
+    const input = documento.getElementById("arquivoFoto");
+    const aviso = documento.getElementById("fotoAviso");
+    const limpar = documento.getElementById("limparFoto");
+    if (!input || !aviso || !limpar) return;
+    const limite = Number(input.dataset.maxBytes) || 2 * 1024 * 1024;
+
+    function validar() {
+        const arquivo = input.files?.[0];
+        const erro = validarFotoFlange(arquivo, limite);
+        input.setCustomValidity(erro);
+        input.setAttribute("aria-invalid", String(Boolean(erro)));
+        aviso.textContent = erro || (arquivo ? "Foto selecionada: " + arquivo.name : "");
+        aviso.classList.toggle("is-error", Boolean(erro));
+        limpar.hidden = !arquivo;
+        return !erro;
+    }
+
+    input.addEventListener("change", validar);
+    limpar.addEventListener("click", () => {
+        input.value = "";
+        validar();
+    });
+    input.form?.addEventListener("submit", evento => {
+        if (!validar()) {
+            evento.preventDefault();
+            input.reportValidity();
+        }
+    });
+    validar();
+}
+
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = { validarFotoFlange, configurarUploadFlange };
+}
+if (typeof document !== "undefined") {
+    document.addEventListener("DOMContentLoaded", () => configurarUploadFlange(document));
+}

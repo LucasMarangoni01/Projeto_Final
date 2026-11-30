@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {validarFotoFlange, configurarUploadFlange} = require('../src/main/resources/static/flange-form.js');
+
+const limite = 2 * 1024 * 1024;
+const foto = (size, name='flange.jpg', type='image/jpeg') => ({name,type,size});
+
+test('foto opcional, limite inclusivo e formatos permitidos', () => {
+    assert.equal(validarFotoFlange(undefined, limite), '');
+    assert.equal(validarFotoFlange(foto(limite), limite), '');
+    assert.equal(validarFotoFlange(foto(100, 'FLANGE.PNG', 'image/png'), limite), '');
+    assert.match(validarFotoFlange(foto(limite + 1), limite), /2 MB/);
+    assert.match(validarFotoFlange(foto(10,'flange.webp','image/webp'), limite), /JPEG ou PNG/);
+    assert.match(validarFotoFlange(foto(0), limite), /vazio/);
+});
+
+test('arquivo acima do limite impede envio; remover seleção permite salvar', () => {
+    const handlers = {};
+    let selected = [];
+    let mensagem = '';
+    const input = {
+        dataset:{maxBytes:String(limite)},
+        get files(){return selected;},
+        set value(v){if(v==='') selected=[];},
+        setCustomValidity(v){mensagem=v;},
+        setAttribute(){},
+        addEventListener(n,fn){handlers[n]=fn;},
+        reportValidity(){},
+        form:{addEventListener(n,fn){handlers[n]=fn;}}
+    };
+    const aviso = {textContent:'',classList:{toggle(){}}};
+    const limpar = {hidden:true, addEventListener(n,fn){handlers[n]=fn;}};
+    configurarUploadFlange({getElementById(id){return {arquivoFoto:input,fotoAviso:aviso,limparFoto:limpar}[id];}});
+    selected=[foto(limite+1)];
+    handlers.change();
+    assert.match(mensagem,/2 MB/);
+    assert.equal(limpar.hidden,false);
+    let bloqueado=false;
+    handlers.submit({preventDefault(){bloqueado=true;}});
+    assert.equal(bloqueado,true);
+    handlers.click();
+    assert.equal(mensagem,'');
+    assert.equal(limpar.hidden,true);
+    bloqueado=false;
+    handlers.submit({preventDefault(){bloqueado=true;}});
+    assert.equal(bloqueado,false);
+});

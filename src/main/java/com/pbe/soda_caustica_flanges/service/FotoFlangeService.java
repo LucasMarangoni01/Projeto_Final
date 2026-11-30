@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 @Service
 public class FotoFlangeService {
 
-    private static final long TAMANHO_MAXIMO = 2L * 1024 * 1024;
+    public static final long TAMANHO_MAXIMO = 2L * 1024 * 1024;
     private static final long PIXELS_MAXIMOS = 18_000_000L;
 
     // Aceita nomes gerados pelo sistema e nomes legados, mas nunca caminhos.
