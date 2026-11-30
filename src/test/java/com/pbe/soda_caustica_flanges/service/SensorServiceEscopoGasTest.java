@@ -11,39 +11,46 @@ import static org.mockito.Mockito.*;
 
 class SensorServiceEscopoGasTest {
     private SensorRepository sensores;
-    private FlangeRepository flanges;
+    private IdentificadorSensorService identificadores;
     private SensorService servico;
     @BeforeEach void preparar() {
         sensores = mock(SensorRepository.class);
-        flanges = mock(FlangeRepository.class);
-        servico = new SensorService(sensores, flanges);
+        identificadores = mock(IdentificadorSensorService.class);
+        servico = new SensorService(sensores, identificadores);
     }
     private SensorDTO dados() {
         SensorDTO dto = new SensorDTO();
         dto.setNomeSensor("Dispositivo A");
         dto.setTipoDescritivo("Tipo personalizado");
         dto.setModelo("Modelo X");
-        dto.setCodigoIdentificacao("livre-01");
+
         return dto;
     }
     @Test void tipoLivreNaoHabilitaPerfilLegadoMesmoComParametroForjado() {
         SensorDTO dto = dados();
         dto.setTipo(TipoSensor.TEMPERATURA_SUPERFICIE);
+        dto.setFlangeId(99L);
+        dto.setStatus(StatusSensor.INSTALADO);
+        dto.setCodigoIdentificacao("FORJADO");
+        when(identificadores.gerar()).thenReturn("SENSOR-0001");
         when(sensores.saveAndFlush(any(Sensor.class))).thenAnswer(i -> i.getArgument(0));
         Sensor salvo = servico.salvar(dto);
         assertEquals(TipoSensor.INVENTARIO_GENERICO, salvo.getTipo());
         assertEquals("Tipo personalizado", salvo.getTipoDescritivo());
         assertEquals("Dispositivo A", salvo.getNomeSensor());
-        assertEquals("LIVRE-01", salvo.getCodigoIdentificacao());
+        assertEquals("SENSOR-0001", salvo.getCodigoIdentificacao());
+        assertEquals(StatusSensor.CADASTRADO, salvo.getStatus());
         assertNull(salvo.getFlange());
         assertNull(salvo.getTokenHardwareHash());
         assertFalse(servico.validarTokenHardware(salvo,"teste"));
-        verifyNoInteractions(flanges);
+        verify(identificadores).gerar();
     }
-    @Test void rejeitaIdentificadorDuplicado() {
-        when(sensores.existsByCodigoIdentificacaoIgnoreCase("LIVRE-01")).thenReturn(true);
-        assertThrows(IllegalArgumentException.class, () -> servico.salvar(dados()));
-        verify(sensores,never()).saveAndFlush(any());
+    @Test void naoAceitaIdentificadorEnviadoPeloCliente() {
+        SensorDTO dto = dados();
+        dto.setCodigoIdentificacao("ID-CLIENTE");
+        when(identificadores.gerar()).thenReturn("SENSOR-0042");
+        when(sensores.saveAndFlush(any(Sensor.class))).thenAnswer(i -> i.getArgument(0));
+        assertEquals("SENSOR-0042", servico.salvar(dto).getCodigoIdentificacao());
     }
     @Test void exigeCamposLivres() {
         SensorDTO dto = dados(); dto.setTipoDescritivo(" ");
@@ -57,12 +64,16 @@ class SensorServiceEscopoGasTest {
         sensor.setTipo(TipoSensor.TEMPERATURA_SUPERFICIE);
         SensorDTO dto = new SensorDTO(sensor); dto.setTipoDescritivo("Tipo atualizado");
         when(sensores.findParaAlterar(3L)).thenReturn(Optional.of(sensor));
-        when(flanges.findParaAlterar(9L)).thenReturn(Optional.of(flange));
         when(sensores.saveAndFlush(any(Sensor.class))).thenAnswer(i -> i.getArgument(0));
         assertEquals(TipoSensor.TEMPERATURA_SUPERFICIE, servico.salvar(dto).getTipo());
         assertEquals("Tipo atualizado",sensor.getTipoDescritivo());
         dto.setCodigoIdentificacao("OUTRO");
-        assertThrows(IllegalArgumentException.class, () -> servico.salvar(dto));
+        dto.setFlangeId(null);
+        dto.setStatus(StatusSensor.DESATIVADO);
+        assertEquals("OLD-03", servico.salvar(dto).getCodigoIdentificacao());
+        assertSame(flange, sensor.getFlange());
+        assertEquals(StatusSensor.CADASTRADO, sensor.getStatus());
+        verifyNoInteractions(identificadores);
     }
     @Test void exclusaoLogicaExigeDesvinculacao() {
         Sensor sensor = new Sensor(); sensor.setId(4L); sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
