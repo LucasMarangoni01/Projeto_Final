@@ -47,7 +47,7 @@ class SensorServiceEscopoGasTest {
 
         Flange flange = new Flange();
         flange.setId(5L);
-        when(flanges.findById(5L)).thenReturn(Optional.of(flange));
+        when(flanges.findParaAlterar(5L)).thenReturn(Optional.of(flange));
         when(sensores.save(any(Sensor.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Sensor salvo = servico.salvar(dto);
@@ -70,13 +70,22 @@ class SensorServiceEscopoGasTest {
 
         SensorDTO dto = new SensorDTO(existente);
         dto.setCodigoIdentificacao("OLD-03");
-        when(sensores.findById(3L)).thenReturn(Optional.of(existente));
-        when(flanges.findById(9L)).thenReturn(Optional.of(flange));
+        when(sensores.findParaAlterar(3L)).thenReturn(Optional.of(existente));
+        when(flanges.findParaAlterar(9L)).thenReturn(Optional.of(flange));
         when(sensores.save(any(Sensor.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Sensor salvo = servico.salvar(dto);
         assertEquals(TipoSensor.TEMPERATURA_SUPERFICIE, salvo.getTipo());
         verify(sensores).save(salvo);
+    }
+
+    @Test
+    void cadastroSemFlangeEhPermitidoParaGas() {
+        SensorDTO dto = new SensorDTO();
+        dto.setCodigoIdentificacao("GAS-LIVRE");
+        when(sensores.save(any(Sensor.class))).thenAnswer(i -> i.getArgument(0));
+        assertNull(servico.salvar(dto).getFlange());
+        verifyNoInteractions(flanges);
     }
 
     @Test
