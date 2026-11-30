@@ -9,17 +9,18 @@ import java.util.Optional;
 
 public interface SensorRepository extends JpaRepository<Sensor, Long> {
 
-    @EntityGraph(attributePaths = {"flange", "flange.unidade"})
+    @EntityGraph(attributePaths = {"flange", "flange.unidade", "flangesAdicionais"})
     List<Sensor> findAllByOrderByCodigoIdentificacaoAsc();
 
-    @EntityGraph(attributePaths = {"flange", "flange.unidade"})
+    @EntityGraph(attributePaths = {"flange", "flange.unidade", "flangesAdicionais"})
     @Override
     Optional<Sensor> findById(Long id);
 
-    @EntityGraph(attributePaths = {"flange", "flange.unidade"})
-    List<Sensor> findByFlange_IdIn(List<Long> flangeIds);
+    @EntityGraph(attributePaths = {"flange", "flange.unidade", "flangesAdicionais"})
+    @org.springframework.data.jpa.repository.Query("SELECT DISTINCT s FROM Sensor s LEFT JOIN s.flange p LEFT JOIN s.flangesAdicionais f WHERE p.id IN :flangeIds OR f.id IN :flangeIds")
+    List<Sensor> findByFlange_IdIn(@org.springframework.data.repository.query.Param("flangeIds") List<Long> flangeIds);
 
-    @EntityGraph(attributePaths = {"flange", "flange.unidade"})
+    @EntityGraph(attributePaths = {"flange", "flange.unidade", "flangesAdicionais"})
     Optional<Sensor> findByCodigoIdentificacaoIgnoreCase(String codigoIdentificacao);
 
     boolean existsByCodigoIdentificacaoIgnoreCase(String codigoIdentificacao);
@@ -39,9 +40,10 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
             @org.springframework.data.repository.query.Param("tipo") com.pbe.soda_caustica_flanges.model.TipoSensor tipo);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
-    @org.springframework.data.jpa.repository.Query("SELECT s FROM Sensor s WHERE s.flange.id = :id AND s.tipo IN :tipos AND s.arquivadoEm IS NULL ORDER BY s.id")
+    @org.springframework.data.jpa.repository.Query("SELECT s FROM Sensor s WHERE (s.flange.id = :id OR EXISTS (SELECT f.id FROM Sensor x JOIN x.flangesAdicionais f WHERE x.id = s.id AND f.id = :id)) AND s.tipo IN :tipos AND s.arquivadoEm IS NULL ORDER BY s.id")
     List<Sensor> findVinculosInventarioParaAlterar(@org.springframework.data.repository.query.Param("id") Long id,
             @org.springframework.data.repository.query.Param("tipos") List<com.pbe.soda_caustica_flanges.model.TipoSensor> tipos);
 
-    long countByFlange_Id(Long flangeId);
+    @org.springframework.data.jpa.repository.Query("SELECT COUNT(DISTINCT s.id) FROM Sensor s LEFT JOIN s.flange p LEFT JOIN s.flangesAdicionais f WHERE p.id = :flangeId OR f.id = :flangeId")
+    long countByFlange_Id(@org.springframework.data.repository.query.Param("flangeId") Long flangeId);
 }
