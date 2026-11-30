@@ -190,6 +190,40 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(novo.getId(), livre.getFlange().getId());
     }
 
+    @Autowired private com.pbe.soda_caustica_flanges.service.SensorService inventario;
+
+    @Test
+    void inventarioLivrePersisteEditaVinculaEArquiva() {
+        Unidade unidade = unidades.save(new Unidade("Teste Inventário", "Laboratório", true));
+        Flange flange = criarFlange(unidade, "F-INV");
+        SensorDTO dto = new SensorDTO();
+        dto.setNomeSensor("Instrumento X");
+        dto.setModelo("Modelo livre");
+        dto.setTipoDescritivo("Categoria personalizada");
+        dto.setCodigoIdentificacao("INV-001");
+        Sensor sensor = inventario.salvar(dto);
+        Long id = sensor.getId();
+        em.clear();
+        Sensor recarregado = sensores.findById(id).orElseThrow();
+        assertEquals("Categoria personalizada", recarregado.getTipoDescritivo());
+        assertNull(recarregado.getFlange());
+        assertTrue(vinculos.opcoes(flange.getId()).stream().anyMatch(o -> o.id().equals(id)));
+        SensorDTO editado = new SensorDTO(recarregado);
+        editado.setNomeSensor("Instrumento atualizado");
+        inventario.salvar(editado);
+        vinculos.salvar(flanges.findById(flange.getId()).orElseThrow(), id.toString());
+        assertEquals(flange.getId(), sensores.findById(id).orElseThrow().getFlange().getId());
+        assertThrows(IllegalArgumentException.class, () -> inventario.excluir(id));
+        vinculos.salvar(flanges.findById(flange.getId()).orElseThrow(), "");
+        inventario.excluir(id);
+        em.clear();
+        Sensor arquivado = sensores.findById(id).orElseThrow();
+        assertTrue(arquivado.isArquivado());
+        assertEquals("Instrumento atualizado", arquivado.getNomeSensor());
+        assertTrue(vinculos.opcoes(flange.getId()).stream().noneMatch(o -> o.id().equals(id)));
+        assertTrue(sensores.existsByCodigoIdentificacaoIgnoreCase("INV-001"));
+    }
+
     private Flange criarFlange(Unidade unidade, String nome) {
         Flange flange = new Flange();
         flange.setNomeFlange(nome);
