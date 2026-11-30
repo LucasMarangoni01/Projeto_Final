@@ -433,6 +433,7 @@ public class FlangeController {
             model.addAttribute("ehAdmin", true);
             model.addAttribute("unidades", unidadeRepository.findAll().stream().filter(Unidade::isAtivo).toList());
             prepararVinculos(model, flange.getId(), null);
+            model.addAttribute("confirmarInstalacao", false);
             return novo ? "flange/cadastro" : "flange/alterar";
         }
 
