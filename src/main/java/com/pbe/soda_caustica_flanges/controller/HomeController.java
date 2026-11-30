@@ -159,9 +159,7 @@ public class HomeController {
                     .count();
 
             String tiposSensores = sensoresDaFlange.stream()
-                    .map(Sensor::getTipo)
-                    .filter(Objects::nonNull)
-                    .map(TipoSensor::getDescricao)
+                    .map(Sensor::getTipoDescritivo)
                     .distinct()
                     .collect(joining(", "));
 
