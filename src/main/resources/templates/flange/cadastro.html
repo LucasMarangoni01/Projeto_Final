@@ -201,7 +201,12 @@
                             type="file"
                             id="arquivoFoto"
                             name="arquivoFoto"
-                            accept="image/*">
+                            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                            th:attr="data-max-bytes=${limiteFotoBytes}"
+                            aria-describedby="fotoAjuda fotoAviso">
+                    <small id="fotoAjuda" class="flange-photo-help">JPEG ou PNG, até 2 MB. A foto é opcional.</small>
+                    <small id="fotoAviso" class="flange-photo-message" role="status" aria-live="polite"></small>
+                    <button type="button" id="limparFoto" class="flange-photo-clear" hidden>Remover arquivo selecionado</button>
 
                 </div>
 
