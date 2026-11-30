@@ -15,12 +15,15 @@ class EstadoComunicacaoSensorTest {
         Sensor sensor = new Sensor();
         sensor.setId(id);
         sensor.setStatus(status);
+        sensor.setTipo(TipoSensor.TEMPERATURA_SUPERFICIE);
         return sensor;
     }
 
     private LeituraSensor leitura(Sensor sensor, LocalDateTime horario) {
         LeituraSensor leitura = new LeituraSensor();
         leitura.setSensor(sensor);
+        leitura.setOrigem("MQTT");
+        leitura.setTemperatura(20.0);
         leitura.setRecebidaEm(horario);
         return leitura;
     }
@@ -30,7 +33,7 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(), Map.of(), AGORA, 15);
         assertEquals("SEM_SENSOR", estado.codigo());
-        assertEquals("SEM SENSOR VINCULADO", estado.rotulo());
+        assertEquals("SEM SENSOR", estado.rotulo());
         assertTrue(estado.mensagem().contains("não comprova segurança"));
     }
 
@@ -40,7 +43,7 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(registrado), Map.of(), AGORA, 15);
         assertEquals("NAO_INSTALADO", estado.codigo());
-        assertEquals("SENSOR NÃO INSTALADO", estado.rotulo());
+        assertEquals("AGUARDANDO INSTALAÇÃO", estado.rotulo());
     }
 
     @Test
@@ -49,8 +52,8 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(instalado), Map.of(), AGORA, 15);
         assertEquals("AGUARDANDO_DADOS", estado.codigo());
-        assertEquals("Offline", estado.getComunicacao());
-        assertEquals("AGUARDANDO DADOS DO SENSOR", estado.rotulo());
+        assertEquals("Aguardando dados", estado.getComunicacao());
+        assertEquals("AGUARDANDO DADOS", estado.rotulo());
         assertTrue(estado.mensagem().contains("primeira leitura"));
     }
 
@@ -61,7 +64,7 @@ class EstadoComunicacaoSensorTest {
                 List.of(instalado), Map.of(3L, leitura(instalado, AGORA.minusMinutes(16))),
                 AGORA, 15);
         assertEquals("LEITURA_DESATUALIZADA", estado.codigo());
-        assertEquals("SEM DADOS RECENTES", estado.rotulo());
+        assertEquals("OFFLINE", estado.rotulo());
         assertEquals("Offline", estado.getComunicacao());
         assertTrue(estado.mensagem().contains("Possível interrupção"));
     }
@@ -114,5 +117,46 @@ class EstadoComunicacaoSensorTest {
                 List.of(instalado), Map.of(11L, leitura(instalado, AGORA.plusMinutes(3))),
                 AGORA, 15);
         assertEquals("LEITURA_DESATUALIZADA", estado.codigo());
+    }
+
+    @Test
+    void leituraRecenteSemLimiteNaoAfirmaNormalidade() {
+        Sensor sensor = sensor(12, StatusSensor.INSTALADO);
+        var estado = EstadoComunicacaoSensor.avaliar(List.of(sensor),
+                Map.of(12L, leitura(sensor, AGORA)), AGORA, 15);
+        assertEquals("Online", estado.getComunicacao());
+        assertEquals("Não avaliado", estado.monitoramento());
+    }
+
+    @Test
+    void primeiraLeituraPerdaERecuperacaoEValidacaoDoLimite() {
+        Sensor sensor = sensor(13, StatusSensor.INSTALADO);
+        sensor.setLimiteTemperaturaAlerta(30.0);
+        LeituraSensor recente = leitura(sensor, AGORA);
+        assertEquals("Aguardando dados", EstadoComunicacaoSensor.avaliar(
+                List.of(sensor), Map.of(), AGORA, 15).getComunicacao());
+        var primeira = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,recente), AGORA,15);
+        assertEquals("Online", primeira.getComunicacao());
+        assertEquals("Normal", primeira.monitoramento());
+        assertEquals("Offline",EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,recente), AGORA.plusMinutes(16),15).getComunicacao());
+        LeituraSensor nova = leitura(sensor, AGORA.plusMinutes(17));
+        nova.setTemperatura(31.0);
+        var recuperada = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,nova),AGORA.plusMinutes(17),15);
+        assertEquals("Online", recuperada.getComunicacao());
+        assertEquals("Alerta", recuperada.monitoramento());
+    }
+
+    @Test
+    void exercicioOuOrigemNaoVerificadaNaoComprovamComunicacaoFisica() {
+        Sensor sensor = sensor(14,StatusSensor.INSTALADO);
+        LeituraSensor registro = leitura(sensor, AGORA);
+        for (String origem : List.of("SIMULACAO","HARDWARE","NAO_VERIFICADA")) {
+            registro.setOrigem(origem);
+            assertEquals("Aguardando dados",EstadoComunicacaoSensor.avaliar(
+                    List.of(sensor), Map.of(14L,registro),AGORA,15).getComunicacao());
+        }
+        registro.setOrigem("MQTT");
+        sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        assertFalse(EstadoComunicacaoSensor.leituraValida(sensor, registro));
     }
 }
