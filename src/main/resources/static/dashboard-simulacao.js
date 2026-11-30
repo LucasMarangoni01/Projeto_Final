@@ -414,8 +414,8 @@
                 }
                 const totais = {
                     dashboardNormais: dados.estadosFlanges.filter(e=>e.codigo==='NORMAL').length,
-                    dashboardSensoresTotal: dados.inventario.reduce((n,i)=>n + (Number(i.total)||0),0),
-                    dashboardSensoresInstalados: dados.inventario.reduce((n,i)=>n + (Number(i.instalados)||0),0),
+                    dashboardSensoresTotal: Number(dados.totalSensores) || 0,
+                    dashboardSensoresInstalados: Number(dados.totalSensoresInstalados) || 0,
                     dashboardFlangesSemSensor: dados.inventario.filter(i=>Number(i.total)===0).length
                 };
                 for (const [id, valor] of Object.entries(totais)) {
