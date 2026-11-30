@@ -49,6 +49,7 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(instalado), Map.of(), AGORA, 15);
         assertEquals("AGUARDANDO_DADOS", estado.codigo());
+        assertEquals("Offline", estado.getComunicacao());
         assertEquals("AGUARDANDO DADOS DO SENSOR", estado.rotulo());
         assertTrue(estado.mensagem().contains("primeira leitura"));
     }
@@ -61,6 +62,7 @@ class EstadoComunicacaoSensorTest {
                 AGORA, 15);
         assertEquals("LEITURA_DESATUALIZADA", estado.codigo());
         assertEquals("SEM DADOS RECENTES", estado.rotulo());
+        assertEquals("Offline", estado.getComunicacao());
         assertTrue(estado.mensagem().contains("Possível interrupção"));
     }
 
@@ -71,6 +73,7 @@ class EstadoComunicacaoSensorTest {
                 List.of(instalado), Map.of(4L, leitura(instalado, AGORA.minusMinutes(15))),
                 AGORA, 15);
         assertEquals("LEITURA_RECENTE", estado.codigo());
+        assertEquals("Online", estado.getComunicacao());
     }
 
     @Test
