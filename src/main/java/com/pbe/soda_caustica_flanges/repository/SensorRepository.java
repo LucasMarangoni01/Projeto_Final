@@ -29,5 +29,14 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
             Long id
     );
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT s FROM Sensor s WHERE s.id = :id")
+    Optional<Sensor> findParaAlterar(@org.springframework.data.repository.query.Param("id") Long id);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT s FROM Sensor s WHERE s.flange.id = :id AND s.tipo = :tipo ORDER BY s.id")
+    List<Sensor> findVinculadosParaAlterar(@org.springframework.data.repository.query.Param("id") Long id,
+            @org.springframework.data.repository.query.Param("tipo") com.pbe.soda_caustica_flanges.model.TipoSensor tipo);
+
     long countByFlange_Id(Long flangeId);
 }
