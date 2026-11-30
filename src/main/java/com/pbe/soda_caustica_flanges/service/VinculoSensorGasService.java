@@ -38,7 +38,8 @@ public class VinculoSensorGasService {
     @Transactional(readOnly = true)
     public List<Opcao> opcoes(Long flangeId) {
         List<Sensor> elegiveis = sensores.findAllByOrderByCodigoIdentificacaoAsc().stream()
-                .filter(s -> s.getTipo() == TipoSensor.DETECCAO_GAS)
+                .filter(Sensor::isVinculoGerenciavel)
+                .filter(s -> !s.isArquivado())
                 .filter(s -> pertence(s, flangeId) || (s.getFlange() == null && s.getStatus() == StatusSensor.CADASTRADO))
                 .toList();
         List<Long> ids = elegiveis.stream().filter(s -> pertence(s, flangeId) && s.getStatus() == StatusSensor.INSTALADO)
@@ -52,7 +53,7 @@ public class VinculoSensorGasService {
             String situacao = vinculado
                     ? EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).rotulo()
                     : "Disponível para vínculo";
-            return new Opcao(s.getId(), s.getTipo().getDescricao() +
+            return new Opcao(s.getId(), s.getNomeSensor() + " · " + s.getTipoDescritivo() +
                     (s.getFabricante() == null ? "" : " · " + s.getFabricante()),
                     s.getModelo() == null ? "Modelo não informado" : s.getModelo(),
                     s.getCodigoIdentificacao(), situacao, vinculado);
@@ -83,7 +84,7 @@ public class VinculoSensorGasService {
         }
         // Parâmetro ausente (clientes anteriores) e "manter" não removem vínculos.
         if (selecao != null && !"manter".equals(selecao)) {
-            List<Sensor> atuais = sensores.findVinculadosParaAlterar(flange.getId(), TipoSensor.DETECCAO_GAS);
+            List<Sensor> atuais = sensores.findVinculosInventarioParaAlterar(flange.getId(), List.of(TipoSensor.DETECCAO_GAS, TipoSensor.INVENTARIO_GENERICO));
             Sensor escolhido = null;
             if (!selecao.isBlank()) {
                 Long id;
@@ -92,7 +93,7 @@ public class VinculoSensorGasService {
                 escolhido = atuais.stream().filter(s -> id.equals(s.getId())).findFirst()
                         .orElseGet(() -> sensores.findParaAlterar(id)
                                 .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado.")));
-                if (escolhido.getTipo() != TipoSensor.DETECCAO_GAS
+                if (!escolhido.isVinculoGerenciavel() || escolhido.isArquivado()
                         || (escolhido.getStatus() != StatusSensor.CADASTRADO && !pertence(escolhido, flange.getId()))) {
                     throw new IllegalArgumentException("O sensor selecionado não está disponível.");
                 }
@@ -100,7 +101,7 @@ public class VinculoSensorGasService {
                     throw new IllegalArgumentException("Este sensor já está vinculado a outra flange. Selecione outro.");
                 }
             }
-            // Só altera sensores de gás; registros legados de outros tipos são preservados.
+            // Altera apenas vínculos do inventário; instrumentação legada permanece preservada.
             for (Sensor atual : atuais) {
                 if (escolhido == null || !Objects.equals(atual.getId(), escolhido.getId())) {
                     atual.alterarVinculo(null);
