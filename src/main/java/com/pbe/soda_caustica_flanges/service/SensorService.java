@@ -41,13 +41,11 @@ public class SensorService {
 
     @Transactional
     public Sensor salvar(SensorDTO dados) {
-        // Nova fase do protótipo: somente sensores de gás podem ser cadastrados.
-        // Os tipos anteriores permanecem no enum para ler registros já existentes.
-        if (dados.getId() == null && dados.getTipo() != TipoSensor.DETECCAO_GAS) {
-            throw new IllegalArgumentException(
-                    "Novos cadastros aceitam somente sensores de gás. "
-                            + "Sensores anteriores são mantidos para histórico."
-            );
+        if (normalizar(dados.getNomeSensor()) == null || normalizar(dados.getTipoDescritivo()) == null
+                || normalizar(dados.getModelo()) == null || normalizar(dados.getCodigoIdentificacao()) == null
+                || dados.getNomeSensor().trim().length() > 120 || dados.getTipoDescritivo().trim().length() > 120
+                || dados.getModelo().trim().length() > 100 || dados.getCodigoIdentificacao().trim().length() > 60) {
+            throw new IllegalArgumentException("Informe nome, modelo, tipo e identificador válidos.");
         }
 
         String codigo = dados.getCodigoIdentificacao().trim().toUpperCase(Locale.ROOT);
@@ -80,14 +78,6 @@ public class SensorService {
             );
         }
 
-        if (dados.getTipo() == TipoSensor.TEMPERATURA_SUPERFICIE
-                && dados.getStatus() == StatusSensor.INSTALADO
-                && dados.getLimiteTemperaturaAlerta() == null) {
-            throw new IllegalArgumentException(
-                    "Defina o limite térmico aprovado pelo responsável técnico para instalar o sensor."
-            );
-        }
-
         Flange flange = dados.getFlangeId() == null ? null :
                 flangeRepository.findParaAlterar(dados.getFlangeId())
                 .orElseThrow(() -> new IllegalArgumentException("A flange selecionada não existe."));
@@ -99,11 +89,17 @@ public class SensorService {
         Long anterior = sensor.getFlange() == null ? null : sensor.getFlange().getId();
         Long destino = flange == null ? null : flange.getId();
         boolean mantendoVinculoExistente = java.util.Objects.equals(anterior, destino);
-        if (sensor.getId() != null && sensor.getTipo() != dados.getTipo()) {
-            throw new IllegalArgumentException("O tipo do sensor existente não pode ser alterado.");
+        if (sensor.isArquivado()) throw new IllegalArgumentException("Sensor excluído do inventário ativo.");
+        if (sensor.getId() == null) sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        if (sensor.getId() != null && !sensor.getCodigoIdentificacao().equalsIgnoreCase(codigo)) {
+            throw new IllegalArgumentException("O identificador de um sensor existente é permanente para preservar o histórico.");
         }
-        if (flange == null && dados.getTipo() != TipoSensor.DETECCAO_GAS) {
-            throw new IllegalArgumentException("Sensores legados devem manter uma flange vinculada.");
+        if (!sensor.isVinculoGerenciavel() && !mantendoVinculoExistente) {
+            throw new IllegalArgumentException("O vínculo de instrumentação legada deve ser preservado.");
+        }
+        if (sensor.getTipo() == TipoSensor.TEMPERATURA_SUPERFICIE
+                && dados.getStatus() == StatusSensor.INSTALADO && dados.getLimiteTemperaturaAlerta() == null) {
+            throw new IllegalArgumentException("O limite térmico legado deve ser preservado.");
         }
         if (flange == null && dados.getStatus() == StatusSensor.INSTALADO) {
             throw new IllegalArgumentException("Um sensor sem flange não pode ser marcado como instalado.");
@@ -113,18 +109,19 @@ public class SensorService {
                 && !mantendoVinculoExistente) {
             throw new IllegalArgumentException("A flange selecionada não está disponível.");
         }
-        if (dados.getTipo() == TipoSensor.DETECCAO_GAS && !mantendoVinculoExistente) {
+        if (sensor.isVinculoGerenciavel() && !mantendoVinculoExistente) {
             if (anterior != null && destino != null) {
                 throw new IllegalArgumentException("O sensor já possui vínculo. Desvincule-o antes de associar a outra flange.");
             }
-            if (destino != null && sensorRepository.findVinculadosParaAlterar(destino, TipoSensor.DETECCAO_GAS)
+            if (destino != null && sensorRepository.findVinculosInventarioParaAlterar(destino, List.of(TipoSensor.DETECCAO_GAS, TipoSensor.INVENTARIO_GENERICO))
                     .stream().anyMatch(outro -> !java.util.Objects.equals(outro.getId(), sensor.getId()))) {
-                throw new IllegalArgumentException("A flange já possui sensor de gás. Use a edição da flange para substituí-lo.");
+                throw new IllegalArgumentException("A flange já possui sensor do inventário. Use a edição da flange para substituí-lo.");
             }
         }
 
         sensor.setCodigoIdentificacao(codigo);
-        sensor.setTipo(dados.getTipo());
+        sensor.setNomeSensor(normalizar(dados.getNomeSensor()));
+        sensor.setTipoDescritivo(normalizar(dados.getTipoDescritivo()));
         sensor.setFabricante(normalizar(dados.getFabricante()));
         sensor.setModelo(normalizar(dados.getModelo()));
         sensor.setNumeroSerie(normalizar(dados.getNumeroSerie()));
@@ -138,7 +135,16 @@ public class SensorService {
         sensor.setObservacoes(normalizar(dados.getObservacoes()));
         sensor.setLimiteTemperaturaAlerta(dados.getLimiteTemperaturaAlerta());
 
-        return sensorRepository.save(sensor);
+        return sensorRepository.saveAndFlush(sensor);
+    }
+
+    @Transactional
+    public void excluir(Long id) {
+        Sensor sensor = sensorRepository.findParaAlterar(id)
+                .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado."));
+        if (sensor.isArquivado()) throw new IllegalArgumentException("Sensor já excluído.");
+        sensor.arquivar();
+        sensorRepository.saveAndFlush(sensor);
     }
 
     /**
@@ -151,7 +157,7 @@ public class SensorService {
 
         // O contrato de telemetria de gas depende do gas-alvo e do modelo validado.
         // Nao emitir credencial que possa ser confundida com integracao funcional.
-        if (sensor.getTipo() == TipoSensor.DETECCAO_GAS) {
+        if (sensor.isVinculoGerenciavel() || sensor.isArquivado()) {
             throw new IllegalArgumentException(
                     "A integração do sensor de gás ainda não está homologada. "
                             + "Defina o gás-alvo e o modelo antes de habilitar a comunicação."
@@ -178,7 +184,7 @@ public class SensorService {
 
     @Transactional(readOnly = true)
     public boolean validarTokenHardware(Sensor sensor, String tokenRecebido) {
-        if (sensor == null || tokenRecebido == null || tokenRecebido.isBlank()
+        if (sensor == null || sensor.isArquivado() || sensor.isVinculoGerenciavel() || tokenRecebido == null || tokenRecebido.isBlank()
                 || sensor.getTokenHardwareHash() == null
                 || sensor.getStatus() != StatusSensor.INSTALADO
                 || sensor.getFlange() == null
