@@ -60,9 +60,8 @@ public record EstadoVisualFlangeDTO(
             return estado(flange, disponibilidade.codigo(), disponibilidade.rotulo(),
                     disponibilidade.mensagem(), disponibilidade.prioridade(), false);
         }
-        return estado(flange, "NORMAL", "NORMAL",
-                "Status normal cadastrado e leitura recente recebida. "
-                        + "A leitura não comprova segurança operacional nem ausência de vazamento.",
+        return estado(flange, "LEITURA_RECENTE", "ONLINE",
+                "Leitura recente registrada. Comunicação disponível; condição do processo depende de avaliação e limites validados.",
                 0, false);
     }
 
