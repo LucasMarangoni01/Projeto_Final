@@ -416,7 +416,7 @@ public class FlangeController {
             return novo ? "flange/cadastro" : "flange/alterar";
         }
 
-        return "redirect:/flange/listagem";
+        return "redirect:/flange/listagem?sucesso=" + (novo ? "cadastrada" : "atualizada");
     }
 
     @PostMapping("/flange/arquivar/{id}")
