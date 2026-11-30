@@ -63,7 +63,7 @@
         <article class="sensor-metric"><span>EXCLUÍDOS</span><strong th:text="${arquivados}">0</strong><small>Histórico preservado</small></article>
     </section>
 
-    <div class="sensor-workspace sensor-workspace-inventario" th:classappend="${formAberto == true ? ' form-open' : ''}">
+    <div class="sensor-workspace sensor-workspace-inventario" th:classappend="${formAberto == true or erro != null ? ' form-open' : ''}">
         <section class="sensor-panel sensor-form-panel" id="sensorFormPanel" th:attr="hidden=${formAberto == true or erro != null ? null : 'hidden'}">
             <div class="sensor-panel-heading">
                 <div>
