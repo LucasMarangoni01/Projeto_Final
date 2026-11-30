@@ -11,7 +11,7 @@
         'FALHA_SENSOR', 'LEITURA_DESATUALIZADA', 'ATENCAO']);
     const CODIGOS = new Set([...PROBLEMAS, 'NORMAL', 'MANUTENCAO',
         'SEM_SENSOR', 'NAO_INSTALADO', 'AGUARDANDO_DADOS',
-        'LEITURA_DESATUALIZADA', 'LEITURA_RECENTE']);
+        'LEITURA_DESATUALIZADA', 'LEITURA_RECENTE', 'INTEGRACAO_PENDENTE']);
 
     // Logica pura usada tambem nos testes automatizados (Node.js).
     function prioridadeOrdenacao(estado) {
