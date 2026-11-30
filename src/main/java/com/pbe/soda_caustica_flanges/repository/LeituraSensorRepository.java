@@ -58,15 +58,19 @@ public interface LeituraSensorRepository extends JpaRepository<LeituraSensor, Lo
     @Query("""
             SELECT l FROM LeituraSensor l
             WHERE l.sensor.id IN :sensorIds
+              AND l.flange.id = l.sensor.flange.id
+              AND (l.sensor.vinculadoEm IS NULL OR l.recebidaEm >= l.sensor.vinculadoEm)
               AND l.recebidaEm = (
                   SELECT MAX(outra.recebidaEm)
                   FROM LeituraSensor outra
                   WHERE outra.sensor.id = l.sensor.id
+                    AND outra.flange.id = l.flange.id
               )
               AND l.id = (
                   SELECT MAX(desempate.id)
                   FROM LeituraSensor desempate
                   WHERE desempate.sensor.id = l.sensor.id
+                    AND desempate.flange.id = l.flange.id
                     AND desempate.recebidaEm = l.recebidaEm
               )
             """)

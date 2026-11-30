@@ -27,7 +27,6 @@ public class SensorDTO {
     @Size(max = 100, message = "O número de série deve ter no máximo 100 caracteres.")
     private String numeroSerie;
 
-    @NotNull(message = "Selecione a flange que receberá este sensor.")
     private Long flangeId;
 
     @NotNull(message = "Selecione o status do sensor.")

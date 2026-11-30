@@ -88,22 +88,39 @@ public class SensorService {
             );
         }
 
-        Flange flange = flangeRepository.findById(dados.getFlangeId())
+        Flange flange = dados.getFlangeId() == null ? null :
+                flangeRepository.findParaAlterar(dados.getFlangeId())
                 .orElseThrow(() -> new IllegalArgumentException("A flange selecionada não existe."));
 
-        Sensor sensor = dados.getId() == null
-                ? new Sensor()
-                : buscarPorId(dados.getId());
+        Sensor sensor = dados.getId() == null ? new Sensor() :
+                sensorRepository.findParaAlterar(dados.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado."));
 
-        boolean mantendoVinculoExistente = sensor.getFlange() != null
-                && sensor.getFlange().getId().equals(flange.getId());
-
-        if (flange.getUnidade() != null
-                && !flange.getUnidade().isAtivo()
+        Long anterior = sensor.getFlange() == null ? null : sensor.getFlange().getId();
+        Long destino = flange == null ? null : flange.getId();
+        boolean mantendoVinculoExistente = java.util.Objects.equals(anterior, destino);
+        if (sensor.getId() != null && sensor.getTipo() != dados.getTipo()) {
+            throw new IllegalArgumentException("O tipo do sensor existente não pode ser alterado.");
+        }
+        if (flange == null && dados.getTipo() != TipoSensor.DETECCAO_GAS) {
+            throw new IllegalArgumentException("Sensores legados devem manter uma flange vinculada.");
+        }
+        if (flange == null && dados.getStatus() == StatusSensor.INSTALADO) {
+            throw new IllegalArgumentException("Um sensor sem flange não pode ser marcado como instalado.");
+        }
+        if (flange != null && (!flange.isAtivo() ||
+                (flange.getUnidade() != null && !flange.getUnidade().isAtivo()))
                 && !mantendoVinculoExistente) {
-            throw new IllegalArgumentException(
-                    "Não é possível vincular sensores a uma flange de unidade inativa."
-            );
+            throw new IllegalArgumentException("A flange selecionada não está disponível.");
+        }
+        if (dados.getTipo() == TipoSensor.DETECCAO_GAS && !mantendoVinculoExistente) {
+            if (anterior != null && destino != null) {
+                throw new IllegalArgumentException("O sensor já possui vínculo. Desvincule-o antes de associar a outra flange.");
+            }
+            if (destino != null && sensorRepository.findVinculadosParaAlterar(destino, TipoSensor.DETECCAO_GAS)
+                    .stream().anyMatch(outro -> !java.util.Objects.equals(outro.getId(), sensor.getId()))) {
+                throw new IllegalArgumentException("A flange já possui sensor de gás. Use a edição da flange para substituí-lo.");
+            }
         }
 
         sensor.setCodigoIdentificacao(codigo);
@@ -111,11 +128,11 @@ public class SensorService {
         sensor.setFabricante(normalizar(dados.getFabricante()));
         sensor.setModelo(normalizar(dados.getModelo()));
         sensor.setNumeroSerie(normalizar(dados.getNumeroSerie()));
-        sensor.setFlange(flange);
+        sensor.alterarVinculo(flange);
         sensor.setStatus(dados.getStatus() == null
                 ? StatusSensor.CADASTRADO
                 : dados.getStatus());
-        sensor.setDataInstalacao(dados.getDataInstalacao());
+        sensor.setDataInstalacao(flange == null ? null : dados.getDataInstalacao());
         sensor.setUltimaCalibracao(dados.getUltimaCalibracao());
         sensor.setProximaCalibracao(dados.getProximaCalibracao());
         sensor.setObservacoes(normalizar(dados.getObservacoes()));

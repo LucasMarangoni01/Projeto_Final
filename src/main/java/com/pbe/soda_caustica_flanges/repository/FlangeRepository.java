@@ -11,6 +11,10 @@ import java.util.List;
 public interface FlangeRepository
         extends JpaRepository<Flange, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM Flange f WHERE f.id = :id")
+    java.util.Optional<Flange> findParaAlterar(@Param("id") Long id);
+
     @Query("""
         SELECT f FROM Flange f
         WHERE (f.ativo = true OR f.ativo IS NULL)

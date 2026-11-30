@@ -20,3 +20,15 @@ document.addEventListener("DOMContentLoaded", () => {
     unidadeSelect.addEventListener("change", preencherLocalizacao);
     preencherLocalizacao();
 });
+
+document.addEventListener("DOMContentLoaded", function () {
+    const campo = document.getElementById("sensorGasId");
+    const situacao = document.getElementById("sensorGasSituacao");
+    if (!campo || !situacao) return;
+    function atualizar() {
+        const selecionado = campo.options[campo.selectedIndex];
+        situacao.textContent = selecionado?.dataset.situacao || "";
+    }
+    campo.addEventListener("change", atualizar);
+    atualizar();
+});

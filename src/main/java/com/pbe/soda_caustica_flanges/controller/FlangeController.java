@@ -12,6 +12,7 @@ import com.pbe.soda_caustica_flanges.repository.SensorRepository;
 import com.pbe.soda_caustica_flanges.repository.UnidadeRepository;
 import com.pbe.soda_caustica_flanges.repository.UsuarioRepository;
 import com.pbe.soda_caustica_flanges.service.FotoFlangeService;
+import com.pbe.soda_caustica_flanges.service.VinculoSensorGasService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.http.CacheControl;
@@ -34,6 +35,7 @@ public class FlangeController {
     private final SensorRepository sensorRepository;
     private final IncidenteRepository incidenteRepository;
     private final FotoFlangeService fotoFlangeService;
+    private final VinculoSensorGasService vinculos;
 
     public FlangeController(
             FlangeRepository flangeRepository,
@@ -42,7 +44,7 @@ public class FlangeController {
             ManutencaoRepository manutencaoRepository,
             SensorRepository sensorRepository,
             IncidenteRepository incidenteRepository,
-            FotoFlangeService fotoFlangeService) {
+            FotoFlangeService fotoFlangeService, VinculoSensorGasService vinculos) {
         this.flangeRepository = flangeRepository;
         this.usuarioRepository = usuarioRepository;
         this.unidadeRepository = unidadeRepository;
@@ -50,6 +52,7 @@ public class FlangeController {
         this.sensorRepository = sensorRepository;
         this.incidenteRepository = incidenteRepository;
         this.fotoFlangeService = fotoFlangeService;
+        this.vinculos = vinculos;
     }
 
     /**
@@ -138,6 +141,7 @@ public class FlangeController {
         }
 
         model.addAttribute("flange", flange);
+        prepararVinculos(model, flange.getId(), null);
         model.addAttribute("ehAdmin", usuario.getRole() == Role.ADMIN);
         adicionarOpcoesTecnicas(model);
 
@@ -186,6 +190,7 @@ public class FlangeController {
         }
 
         model.addAttribute("flange", flange);
+        prepararVinculos(model, flange.getId(), null);
         model.addAttribute("ehAdmin", usuario.getRole() == Role.ADMIN);
         adicionarOpcoesTecnicas(model);
 
@@ -215,6 +220,7 @@ public class FlangeController {
                     value = "unidadeId",
                     required = false
             ) Long unidadeId,
+            @RequestParam(value = "sensorGasId", required = false) String sensorGasId,
             Authentication authentication,
             Model model) {
 
@@ -223,6 +229,11 @@ public class FlangeController {
                         authentication.getName()
                 ).orElseThrow();
 
+        if (!usuario.isAtivo() || usuario.getRole() != Role.ADMIN) {
+            return "redirect:/flange/listagem?erro=permissao";
+        }
+        prepararVinculos(model, flange.getId(), sensorGasId);
+        adicionarOpcoesTecnicas(model);
         if (result.hasErrors()) {
 
             model.addAttribute(
@@ -391,27 +402,21 @@ public class FlangeController {
                     : "flange/cadastro";
         }
 
-        if (flangeExistente != null) {
-            // Atualiza somente os campos exibidos no formulário simplificado.
-            // Os dados técnicos, coordenadas, status e metadados de arquivamento
-            // permanecem preservados na entidade já persistida.
-            flangeExistente.setNomeFlange(flange.getNomeFlange());
-            flangeExistente.setLocalizacao(flange.getLocalizacao());
-            flangeExistente.setTempAmbiente(flange.getTempAmbiente());
-            flangeExistente.setDataEntrada(flange.getDataEntrada());
-            flangeExistente.setUnidade(flange.getUnidade());
-            flangeExistente.setFoto(flange.getFoto());
-
-            flangeRepository.save(flangeExistente);
-        } else {
-            if (flange.getStatus() == null) {
-                flange.setStatus(StatusFlange.NORMAL);
-            }
-            flange.setAtivo(true);
-            flangeRepository.save(flange);
+        boolean novo = flange.getId() == null;
+        try {
+            vinculos.salvar(flange, sensorGasId);
+        } catch (IllegalArgumentException | org.springframework.dao.ConcurrencyFailureException e) {
+            if (novo) flange.setId(null);
+            model.addAttribute("erro", e instanceof org.springframework.dao.ConcurrencyFailureException
+                    ? "O vínculo foi alterado por outra operação. Confira as opções e tente novamente."
+                    : e.getMessage());
+            model.addAttribute("ehAdmin", true);
+            model.addAttribute("unidades", unidadeRepository.findAll().stream().filter(Unidade::isAtivo).toList());
+            prepararVinculos(model, flange.getId(), null);
+            return novo ? "flange/cadastro" : "flange/alterar";
         }
 
-        return "redirect:/flange/listagem";
+        return "redirect:/flange/listagem?sucesso=" + (novo ? "cadastrada" : "atualizada");
     }
 
     @PostMapping("/flange/arquivar/{id}")
@@ -471,6 +476,15 @@ public class FlangeController {
         // Mantém os metadados da última desativação como histórico.
         flangeRepository.save(flange);
         return "redirect:/flange/listagem?sucesso=restaurada";
+    }
+
+    private void prepararVinculos(Model model, Long flangeId, String selecao) {
+        var opcoes = vinculos.opcoes(flangeId);
+        var atuais = opcoes.stream().filter(VinculoSensorGasService.Opcao::vinculado).toList();
+        model.addAttribute("opcoesSensoresGas", opcoes);
+        model.addAttribute("sensoresGasAtuais", atuais);
+        model.addAttribute("sensorGasSelecionado", selecao != null ? selecao :
+                atuais.size() > 1 ? "manter" : atuais.isEmpty() ? "" : atuais.getFirst().id().toString());
     }
 
     private void adicionarOpcoesTecnicas(Model model) {

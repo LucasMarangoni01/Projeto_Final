@@ -30,7 +30,7 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(), Map.of(), AGORA, 15);
         assertEquals("SEM_SENSOR", estado.codigo());
-        assertEquals("SEM SENSOR", estado.rotulo());
+        assertEquals("SEM SENSOR VINCULADO", estado.rotulo());
         assertTrue(estado.mensagem().contains("não comprova segurança"));
     }
 

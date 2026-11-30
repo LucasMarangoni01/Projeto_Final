@@ -153,8 +153,8 @@ public class SensorController {
         model.addAttribute("sensores", sensores);
         model.addAttribute("flanges", flanges);
         model.addAttribute("flangesDisponiveis", flanges.stream()
-                .filter(flange -> flange.getUnidade() == null
-                        || flange.getUnidade().isAtivo()
+                .filter(flange -> (flange.isAtivo() && (flange.getUnidade() == null
+                        || flange.getUnidade().isAtivo()))
                         || (sensorDTO.getFlangeId() != null
                         && flange.getId().equals(sensorDTO.getFlangeId())))
                 .toList());
@@ -166,6 +166,7 @@ public class SensorController {
         if (sensorDTO.getId() != null
                 && sensorDTO.getTipo() != null
                 && sensorDTO.getTipo() != TipoSensor.DETECCAO_GAS) {
+            tiposPermitidos.clear();
             tiposPermitidos.add(sensorDTO.getTipo());
         }
         model.addAttribute("tiposSensor", tiposPermitidos);

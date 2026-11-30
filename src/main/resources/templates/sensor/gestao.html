@@ -20,14 +20,14 @@
         <div>
             <span class="sensor-eyebrow">NOVA FASE DO PROTÓTIPO · SENSOR DE GÁS</span>
             <h1>Gestão de sensores</h1>
-            <p>O novo cadastro aceita somente sensores de gás. Identifique o equipamento e a flange associada; sensores anteriores continuam no histórico.</p>
+            <p>O novo cadastro aceita somente sensores de gás. Identifique o equipamento. O vínculo com uma flange é opcional para sensores de gás; sensores anteriores continuam no histórico.</p>
         </div>
         <a th:href="@{/}" class="sensor-header-link">← Voltar ao dashboard</a>
     </header>
 
     <div class="sensor-feedback sensor-feedback-success" th:if="${sucesso != null}">
         <span class="sensor-feedback-icon">✓</span>
-        <span th:text="${sucesso == 'atualizado' ? 'Dados do sensor atualizados.' : 'Sensor cadastrado e associado à flange.'}">Operação concluída.</span>
+        <span th:text="${sucesso == 'atualizado' ? 'Dados do sensor atualizados.' : 'Sensor cadastrado com sucesso.'}">Operação concluída.</span>
     </div>
     <section class="sensor-hardware-token" th:if="${tokenGerado != null}">
         <div>
@@ -132,9 +132,9 @@
                     </div>
 
                     <div class="sensor-field sensor-field-wide">
-                        <label for="flangeId">Flange de referência *</label>
-                        <select id="flangeId" th:field="*{flangeId}" required>
-                            <option value="">Selecione a flange</option>
+                        <label for="flangeId">Flange de referência (opcional para gás)</label>
+                        <select id="flangeId" th:field="*{flangeId}">
+                            <option value="">Nenhuma flange vinculada</option>
                             <option th:each="flange : ${flangesDisponiveis}" th:value="${flange.id}"
                                     th:text="${flange.nome_flange + ' · ' + (flange.unidade != null ? flange.unidade.nome : 'Sem unidade')}">Flange</option>
                         </select>
@@ -183,7 +183,7 @@
 
                 <div class="sensor-form-actions">
                     <button type="submit" class="sensor-button sensor-button-primary"
-                            th:text="${sensorDTO.id == null ? 'Cadastrar e vincular sensor' : 'Salvar alterações'}">Cadastrar sensor</button>
+                            th:text="${sensorDTO.id == null ? 'Cadastrar sensor' : 'Salvar alterações'}">Cadastrar sensor</button>
                     <a th:href="@{/sensores}" class="sensor-button sensor-button-secondary">Limpar formulário</a>
                 </div>
             </form>
@@ -224,7 +224,7 @@
 
             <div class="sensor-empty-coverage" th:if="${#lists.isEmpty(coberturaFlanges)}">
                 <strong>Nenhuma flange cadastrada.</strong>
-                <p>Cadastre uma flange antes de associar sensores.</p>
+                <p>Você pode cadastrar sensores no inventário e associá-los posteriormente.</p>
                 <a th:href="@{/flange/cadastro}">Cadastrar flange →</a>
             </div>
 
@@ -276,8 +276,8 @@
                         <strong th:text="${sensor.tipo.descricao}">Tipo</strong>
                         <small th:text="${(sensor.fabricante != null ? sensor.fabricante : 'Fabricante não informado') + (sensor.modelo != null ? ' · ' + sensor.modelo : '')}">Fabricante / modelo</small>
                     </td>
-                    <td th:text="${sensor.flange.nome_flange}">Flange</td>
-                    <td th:text="${sensor.flange.unidade != null ? sensor.flange.unidade.nome : 'Sem unidade'}">Unidade</td>
+                    <td th:text="${sensor.flange == null ? 'Disponível · sem flange' : sensor.flange.nome_flange}">Flange</td>
+                    <td th:text="${sensor.flange != null and sensor.flange.unidade != null ? sensor.flange.unidade.nome : 'Sem unidade'}">Unidade</td>
                     <td>
                         <span class="sensor-status-pill" th:classappend="${sensor.status.classeCss}" th:text="${sensor.status.descricao}">Cadastrado</span>
                     </td>
@@ -289,7 +289,7 @@
                     </td>
                     <td class="sensor-actions-cell">
                         <a class="sensor-edit-link" th:href="@{/sensores/editar/{id}(id=${sensor.id})}">Editar</a>
-                        <form th:if="${sensor.tipo.name() != 'DETECCAO_GAS' and sensor.status.name() == 'INSTALADO' and sensor.flange.ativo}"
+                        <form th:if="${sensor.tipo.name() != 'DETECCAO_GAS' and sensor.status.name() == 'INSTALADO' and sensor.flange != null and sensor.flange.ativo}"
                               th:action="@{/sensores/token/{id}(id=${sensor.id})}" method="post"
                               onsubmit="return confirm('Gerar um novo token? O token anterior será invalidado imediatamente.');">
                             <button type="submit" class="sensor-token-generate">Gerar token</button>
