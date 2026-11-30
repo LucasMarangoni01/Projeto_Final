@@ -1,13 +1,10 @@
 package com.pbe.soda_caustica_flanges.service;
 
 import com.pbe.soda_caustica_flanges.model.*;
-import com.pbe.soda_caustica_flanges.repository.FlangeRepository;
-import com.pbe.soda_caustica_flanges.repository.SensorRepository;
+import com.pbe.soda_caustica_flanges.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -16,89 +13,76 @@ class SensorServiceEscopoGasTest {
     private SensorRepository sensores;
     private FlangeRepository flanges;
     private SensorService servico;
-
-    @BeforeEach
-    void preparar() {
+    @BeforeEach void preparar() {
         sensores = mock(SensorRepository.class);
         flanges = mock(FlangeRepository.class);
         servico = new SensorService(sensores, flanges);
     }
-
-    @Test
-    void novoCadastroTermicoEhBloqueadoSemAcessarBanco() {
+    private SensorDTO dados() {
         SensorDTO dto = new SensorDTO();
+        dto.setNomeSensor("Dispositivo A");
+        dto.setTipoDescritivo("Tipo personalizado");
+        dto.setModelo("Modelo X");
+        dto.setCodigoIdentificacao("livre-01");
+        return dto;
+    }
+    @Test void tipoLivreNaoHabilitaPerfilLegadoMesmoComParametroForjado() {
+        SensorDTO dto = dados();
         dto.setTipo(TipoSensor.TEMPERATURA_SUPERFICIE);
-        dto.setCodigoIdentificacao("LEGADO-01");
-        dto.setFlangeId(1L);
-
-        IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
-                () -> servico.salvar(dto));
-        assertTrue(erro.getMessage().contains("somente sensores de gás"));
-        verifyNoInteractions(sensores, flanges);
-    }
-
-    @Test
-    void novoCadastroDeGasPermaneceNoInventarioSemGerarTelemetria() {
-        SensorDTO dto = new SensorDTO();
-        dto.setCodigoIdentificacao("gas-001");
-        dto.setFlangeId(5L);
-        dto.setStatus(StatusSensor.CADASTRADO);
-        assertEquals(TipoSensor.DETECCAO_GAS, dto.getTipo());
-
-        Flange flange = new Flange();
-        flange.setId(5L);
-        when(flanges.findParaAlterar(5L)).thenReturn(Optional.of(flange));
-        when(sensores.save(any(Sensor.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
+        when(sensores.saveAndFlush(any(Sensor.class))).thenAnswer(i -> i.getArgument(0));
         Sensor salvo = servico.salvar(dto);
-        assertEquals(TipoSensor.DETECCAO_GAS, salvo.getTipo());
-        assertEquals("GAS-001", salvo.getCodigoIdentificacao());
-        assertEquals(flange, salvo.getFlange());
+        assertEquals(TipoSensor.INVENTARIO_GENERICO, salvo.getTipo());
+        assertEquals("Tipo personalizado", salvo.getTipoDescritivo());
+        assertEquals("Dispositivo A", salvo.getNomeSensor());
+        assertEquals("LIVRE-01", salvo.getCodigoIdentificacao());
+        assertNull(salvo.getFlange());
         assertNull(salvo.getTokenHardwareHash());
-        verify(sensores).save(salvo);
-    }
-
-    @Test
-    void historicoTermicoPodeSerEditadoSemPerderOTipoAntigo() {
-        Flange flange = new Flange();
-        flange.setId(9L);
-        Sensor existente = new Sensor();
-        existente.setId(3L);
-        existente.setFlange(flange);
-        existente.setTipo(TipoSensor.TEMPERATURA_SUPERFICIE);
-        existente.setStatus(StatusSensor.CADASTRADO);
-
-        SensorDTO dto = new SensorDTO(existente);
-        dto.setCodigoIdentificacao("OLD-03");
-        when(sensores.findParaAlterar(3L)).thenReturn(Optional.of(existente));
-        when(flanges.findParaAlterar(9L)).thenReturn(Optional.of(flange));
-        when(sensores.save(any(Sensor.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Sensor salvo = servico.salvar(dto);
-        assertEquals(TipoSensor.TEMPERATURA_SUPERFICIE, salvo.getTipo());
-        verify(sensores).save(salvo);
-    }
-
-    @Test
-    void cadastroSemFlangeEhPermitidoParaGas() {
-        SensorDTO dto = new SensorDTO();
-        dto.setCodigoIdentificacao("GAS-LIVRE");
-        when(sensores.save(any(Sensor.class))).thenAnswer(i -> i.getArgument(0));
-        assertNull(servico.salvar(dto).getFlange());
+        assertFalse(servico.validarTokenHardware(salvo,"teste"));
         verifyNoInteractions(flanges);
     }
-
-    @Test
-    void naoEmiteTokenParaGasNaoHomologado() {
-        Sensor existente = new Sensor();
-        existente.setId(12L);
-        existente.setTipo(TipoSensor.DETECCAO_GAS);
-        existente.setStatus(StatusSensor.INSTALADO);
-        when(sensores.findById(12L)).thenReturn(Optional.of(existente));
-
-        IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
-                () -> servico.gerarTokenHardware(12L));
-        assertTrue(erro.getMessage().contains("não está homologada"));
-        verify(sensores, never()).save(any(Sensor.class));
+    @Test void rejeitaIdentificadorDuplicado() {
+        when(sensores.existsByCodigoIdentificacaoIgnoreCase("LIVRE-01")).thenReturn(true);
+        assertThrows(IllegalArgumentException.class, () -> servico.salvar(dados()));
+        verify(sensores,never()).saveAndFlush(any());
+    }
+    @Test void exigeCamposLivres() {
+        SensorDTO dto = dados(); dto.setTipoDescritivo(" ");
+        assertThrows(IllegalArgumentException.class, () -> servico.salvar(dto));
+        verifyNoInteractions(sensores);
+    }
+    @Test void historicoLegadoMantemPerfilEIdentificador() {
+        Flange flange = new Flange(); flange.setId(9L);
+        Sensor sensor = new Sensor(); sensor.setId(3L); sensor.setFlange(flange);
+        sensor.setCodigoIdentificacao("OLD-03"); sensor.setModelo("Modelo antigo");
+        sensor.setTipo(TipoSensor.TEMPERATURA_SUPERFICIE);
+        SensorDTO dto = new SensorDTO(sensor); dto.setTipoDescritivo("Tipo atualizado");
+        when(sensores.findParaAlterar(3L)).thenReturn(Optional.of(sensor));
+        when(flanges.findParaAlterar(9L)).thenReturn(Optional.of(flange));
+        when(sensores.saveAndFlush(any(Sensor.class))).thenAnswer(i -> i.getArgument(0));
+        assertEquals(TipoSensor.TEMPERATURA_SUPERFICIE, servico.salvar(dto).getTipo());
+        assertEquals("Tipo atualizado",sensor.getTipoDescritivo());
+        dto.setCodigoIdentificacao("OUTRO");
+        assertThrows(IllegalArgumentException.class, () -> servico.salvar(dto));
+    }
+    @Test void exclusaoLogicaExigeDesvinculacao() {
+        Sensor sensor = new Sensor(); sensor.setId(4L); sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        Flange flange = new Flange(); flange.setId(9L); sensor.setFlange(flange);
+        when(sensores.findParaAlterar(4L)).thenReturn(Optional.of(sensor));
+        assertThrows(IllegalArgumentException.class, () -> servico.excluir(4L));
+        sensor.setFlange(null);
+        servico.excluir(4L);
+        assertTrue(sensor.isArquivado());
+        assertEquals(StatusSensor.DESATIVADO,sensor.getStatus());
+        verify(sensores).saveAndFlush(sensor);
+        verify(sensores,never()).delete(any(Sensor.class));
+    }
+    @Test void naoEmiteTokenParaCadastroGenericoOuGas() {
+        for (TipoSensor perfil : new TipoSensor[]{TipoSensor.INVENTARIO_GENERICO,TipoSensor.DETECCAO_GAS}) {
+            Sensor sensor = new Sensor(); sensor.setId(12L);sensor.setTipo(perfil);
+            sensor.setStatus(StatusSensor.INSTALADO);
+            when(sensores.findById(12L)).thenReturn(Optional.of(sensor));
+            assertThrows(IllegalArgumentException.class, () -> servico.gerarTokenHardware(12L));
+        }
+        verify(sensores,never()).save(any(Sensor.class));
     }
 }
