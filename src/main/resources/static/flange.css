@@ -85,3 +85,9 @@ html[data-theme="light"] .flange-sensor-status.neutral {color:#26496f;background
 
 #sensorGasDisponibilidade,#sensorGasConsulta{display:block;font-size:12px;line-height:1.45;color:var(--fg-secondary,#b6c9df);margin-top:5px;}
 #sensorGasId option:disabled{color:#8796ab;}
+
+.flange-photo-help,.flange-photo-message {display:block;margin-top:7px;font-size:12px;line-height:1.45;color:var(--fg-secondary,#c7d3e5);overflow-wrap:anywhere;}
+.flange-photo-message.is-error {color:#ffaaaa;font-weight:700;}
+html[data-theme="light"] .flange-photo-message.is-error {color:#a72828;}
+.flange-photo-clear {margin-top:9px;padding:6px 10px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;cursor:pointer;font-size:12px;}
+.flange-photo-clear[hidden] {display:none!important;}
