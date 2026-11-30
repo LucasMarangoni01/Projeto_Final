@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -27,11 +28,12 @@ public class VinculoSensorGasService {
     }
 
     public record Opcao(Long id, String nome, String modelo, String identificador,
-                        String situacao, boolean vinculado) {
+                        String situacao, boolean vinculado, boolean instalado) {
         public Long getId() { return id; }
         public String getSituacao() { return situacao; }
+        public boolean isInstalado() { return instalado; }
         public String getRotulo() {
-            return nome + " · " + modelo + " · " + identificador + (vinculado ? " (vinculado)" : "");
+            return nome + " · " + modelo + " · " + identificador;
         }
     }
 
@@ -51,13 +53,46 @@ public class VinculoSensorGasService {
         return elegiveis.stream().map(s -> {
             boolean vinculado = pertence(s, flangeId);
             String situacao = vinculado
-                    ? EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).rotulo()
-                    : "Disponível para vínculo";
+                    ? (s.getStatus() == StatusSensor.INSTALADO
+                        ? "Instalado · " + EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).getComunicacao()
+                        : s.getStatus().getDescricao())
+                    : "Disponível";
             return new Opcao(s.getId(), s.getNomeSensor() + " · " + s.getTipoDescritivo() +
                     (s.getFabricante() == null ? "" : " · " + s.getFabricante()),
                     s.getModelo() == null ? "Modelo não informado" : s.getModelo(),
-                    s.getCodigoIdentificacao(), situacao, vinculado);
+                    s.getCodigoIdentificacao(), situacao, vinculado, s.getStatus() == StatusSensor.INSTALADO);
         }).toList();
+    }
+
+    public record ResumoSensor(String modelo, String identificador, String instalacao,
+                              String comunicacao, String detalhe) {
+        public String getModelo() { return modelo; }
+        public String getIdentificador() { return identificador; }
+        public String getInstalacao() { return instalacao; }
+        public String getComunicacao() { return comunicacao; }
+        public String getDetalhe() { return detalhe; }
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<ResumoSensor>> resumoPorFlange(List<Long> flangeIds) {
+        if (flangeIds.isEmpty()) return Map.of();
+        List<Sensor> vinculados = sensores.findByFlange_IdIn(flangeIds).stream()
+                .filter(s -> !s.isArquivado()).toList();
+        List<Long> ids = vinculados.stream().filter(s -> s.getStatus() == StatusSensor.INSTALADO)
+                .map(Sensor::getId).toList();
+        Map<Long, LeituraSensor> ultimas = ids.isEmpty() ? Map.of() :
+                leituras.findUltimasPorSensores(ids).stream().collect(Collectors.toMap(
+                        l -> l.getSensor().getId(), l -> l, (a,b) -> a));
+        LocalDateTime agora = LocalDateTime.now();
+        Map<Long, List<ResumoSensor>> resumo = new HashMap<>();
+        for (Sensor sensor : vinculados) {
+            EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(List.of(sensor), ultimas, agora, prazo);
+            resumo.computeIfAbsent(sensor.getFlange().getId(), id -> new ArrayList<>()).add(
+                    new ResumoSensor(sensor.getModelo() == null ? sensor.getNomeSensor() : sensor.getModelo(),
+                            sensor.getCodigoIdentificacao(), sensor.getStatus().getDescricao(),
+                            estado.getComunicacao(), estado.rotulo()));
+        }
+        return resumo;
     }
 
     private static boolean pertence(Sensor sensor, Long flangeId) {
@@ -68,6 +103,15 @@ public class VinculoSensorGasService {
     /** Salva os dados e o vínculo em uma só transação; falha não deixa cadastro parcial. */
     @Transactional
     public Flange salvar(Flange dados, String selecao) {
+        return salvar(dados, selecao, false);
+    }
+
+    @Transactional
+    public Flange salvar(Flange dados, String selecao, boolean confirmarInstalacao) {
+        if (dados.getDataEntrada() == null) throw new IllegalArgumentException("Informe a data de entrada.");
+        if (confirmarInstalacao && (selecao == null || selecao.isBlank() || "manter".equals(selecao))) {
+            throw new IllegalArgumentException("Selecione um sensor para registrar a instalação.");
+        }
         if (dados.getUnidade() == null || !dados.getUnidade().isAtivo()) {
             throw new IllegalArgumentException("Selecione uma unidade ativa.");
         }
@@ -108,8 +152,19 @@ public class VinculoSensorGasService {
                     sensores.save(atual);
                 }
             }
-            if (escolhido != null && !pertence(escolhido, flange.getId())) {
-                escolhido.alterarVinculo(flange);
+            if (escolhido != null) {
+                if (!pertence(escolhido, flange.getId())) escolhido.alterarVinculo(flange);
+                if (confirmarInstalacao) {
+                    if (escolhido.getStatus() != StatusSensor.CADASTRADO && escolhido.getStatus() != StatusSensor.INSTALADO) {
+                        throw new IllegalArgumentException("O sensor está indisponível para registro de instalação.");
+                    }
+                    // Registro administrativo de instalação já confirmada pela equipe responsável.
+                    // Não habilita credenciais, comunicação ou detecção física.
+                    if (escolhido.getStatus() != StatusSensor.INSTALADO) {
+                        escolhido.setStatus(StatusSensor.INSTALADO);
+                        escolhido.setDataInstalacao(LocalDate.now());
+                    }
+                }
                 sensores.save(escolhido);
             }
         }
