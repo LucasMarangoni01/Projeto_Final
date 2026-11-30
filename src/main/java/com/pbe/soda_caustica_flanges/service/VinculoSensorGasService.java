@@ -65,6 +65,7 @@ public class VinculoSensorGasService {
             } else if (vinculado) {
                 situacao = s.getStatus() == StatusSensor.INSTALADO
                         ? "Instalado · " + EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).getComunicacao()
+                                + " · " + EstadoComunicacaoSensor.integracao(s)
                         : EstadoComunicacaoSensor.rotuloInstalacao(s);
             } else if (livre) {
                 situacao = "Disponível";
@@ -104,7 +105,7 @@ public class VinculoSensorGasService {
             resumo.computeIfAbsent(sensor.getFlange().getId(), id -> new ArrayList<>()).add(
                     new ResumoSensor(sensor.getModelo() == null ? sensor.getNomeSensor() : sensor.getModelo(),
                             sensor.getCodigoIdentificacao(), EstadoComunicacaoSensor.rotuloInstalacao(sensor),
-                            estado.getComunicacao(), estado.rotulo()));
+                            estado.getComunicacao(), estado.mensagem() + " " + EstadoComunicacaoSensor.integracao(sensor)));
         }
         return resumo;
     }
