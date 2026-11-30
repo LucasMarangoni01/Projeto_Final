@@ -25,6 +25,15 @@ public class Sensor {
     @Column(name = "tipo", nullable = false, length = 40)
     private TipoSensor tipo;
 
+    @Column(name = "nome_sensor", length = 120)
+    private String nomeSensor;
+
+    @Column(name = "tipo_descritivo", length = 120)
+    private String tipoDescritivo;
+
+    @Column(name = "arquivado_em")
+    private LocalDateTime arquivadoEm;
+
     @Column(length = 100)
     private String fabricante;
 
@@ -97,6 +106,28 @@ public class Sensor {
 
     public String getCodigoIdentificacao() { return codigoIdentificacao; }
     public void setCodigoIdentificacao(String codigoIdentificacao) { this.codigoIdentificacao = codigoIdentificacao; }
+
+    public String getNomeSensor() {
+        return nomeSensor == null || nomeSensor.isBlank() ? codigoIdentificacao : nomeSensor;
+    }
+    public void setNomeSensor(String nomeSensor) { this.nomeSensor = nomeSensor; }
+    public String getTipoDescritivo() {
+        return tipoDescritivo == null || tipoDescritivo.isBlank()
+                ? (tipo == null ? "Não informado" : tipo.getDescricao()) : tipoDescritivo;
+    }
+    public void setTipoDescritivo(String tipoDescritivo) { this.tipoDescritivo = tipoDescritivo; }
+    public LocalDateTime getArquivadoEm() { return arquivadoEm; }
+    public boolean isArquivado() { return arquivadoEm != null; }
+    public void arquivar() {
+        if (flange != null) throw new IllegalArgumentException("Desvincule o sensor antes de excluir.");
+        arquivadoEm = LocalDateTime.now();
+        status = StatusSensor.DESATIVADO;
+        tokenHardwareHash = null;
+        tokenHardwareGeradoEm = null;
+    }
+    public boolean isVinculoGerenciavel() {
+        return tipo == TipoSensor.DETECCAO_GAS || tipo == TipoSensor.INVENTARIO_GENERICO;
+    }
 
     public TipoSensor getTipo() { return tipo; }
     public void setTipo(TipoSensor tipo) { this.tipo = tipo; }
