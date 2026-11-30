@@ -22,8 +22,8 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (sensores.isEmpty()) {
             return new EstadoComunicacaoSensor(
-                    "SEM_SENSOR", "SEM SENSOR",
-                    "Nenhum sensor cadastrado nesta flange. O status da flange não comprova segurança.",
+                    "SEM_SENSOR", "SEM SENSOR VINCULADO",
+                    "Nenhum sensor vinculado. Sem monitoramento automático; o status cadastral não comprova segurança.",
                     10);
         }
 
@@ -46,7 +46,10 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         for (Sensor sensor : instalados) {
             LeituraSensor ultima = ultimasPorSensor.get(sensor.getId());
-            if (ultima == null || ultima.getRecebidaEm() == null) {
+            if (ultima == null || ultima.getRecebidaEm() == null
+                    || (sensor.getFlange() != null && (ultima.getFlange() == null
+                        || !Objects.equals(sensor.getFlange().getId(), ultima.getFlange().getId())))
+                    || (sensor.getVinculadoEm() != null && ultima.getRecebidaEm().isBefore(sensor.getVinculadoEm()))) {
                 semPrimeiraLeitura++;
             } else if (ultima.getRecebidaEm().isBefore(limite)
                     || ultima.getRecebidaEm().isAfter(agora.plusMinutes(1))) {
