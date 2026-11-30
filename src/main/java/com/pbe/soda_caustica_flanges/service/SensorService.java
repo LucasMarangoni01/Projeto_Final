@@ -98,7 +98,7 @@ public class SensorService {
             throw new IllegalArgumentException("O vínculo de instrumentação legada deve ser preservado.");
         }
         if (sensor.getTipo() == TipoSensor.TEMPERATURA_SUPERFICIE
-                && dados.getStatus() == StatusSensor.INSTALADO && dados.getLimiteTemperaturaAlerta() == null) {
+                && dados.getStatus() == StatusSensor.INSTALADO && sensor.getLimiteTemperaturaAlerta() == null) {
             throw new IllegalArgumentException("O limite térmico legado deve ser preservado.");
         }
         if (flange == null && dados.getStatus() == StatusSensor.INSTALADO) {
@@ -119,7 +119,7 @@ public class SensorService {
             }
         }
 
-        sensor.setCodigoIdentificacao(codigo);
+        if (sensor.getId() == null) sensor.setCodigoIdentificacao(codigo);
         sensor.setNomeSensor(normalizar(dados.getNomeSensor()));
         sensor.setTipoDescritivo(normalizar(dados.getTipoDescritivo()));
         sensor.setFabricante(normalizar(dados.getFabricante()));
@@ -133,7 +133,7 @@ public class SensorService {
         sensor.setUltimaCalibracao(dados.getUltimaCalibracao());
         sensor.setProximaCalibracao(dados.getProximaCalibracao());
         sensor.setObservacoes(normalizar(dados.getObservacoes()));
-        sensor.setLimiteTemperaturaAlerta(dados.getLimiteTemperaturaAlerta());
+        if (sensor.isVinculoGerenciavel()) sensor.setLimiteTemperaturaAlerta(null);
 
         return sensorRepository.saveAndFlush(sensor);
     }
@@ -159,8 +159,8 @@ public class SensorService {
         // Nao emitir credencial que possa ser confundida com integracao funcional.
         if (sensor.isVinculoGerenciavel() || sensor.isArquivado()) {
             throw new IllegalArgumentException(
-                    "A integração do sensor de gás ainda não está homologada. "
-                            + "Defina o gás-alvo e o modelo antes de habilitar a comunicação."
+                    "A integração deste sensor ainda não está homologada. "
+                            + "O cadastro descritivo não habilita comunicação física."
             );
         }
 
