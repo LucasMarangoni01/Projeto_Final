@@ -82,3 +82,6 @@
 html[data-theme="light"] .flange-sensor-status.online {color:#175638;background:#d7f0e1;border-color:#80b89a;}
 html[data-theme="light"] .flange-sensor-status.offline {color:#754409;background:#f7e8ca;border-color:#d3a15a;}
 html[data-theme="light"] .flange-sensor-status.neutral {color:#26496f;background:#e0eaf6;border-color:#9ab5d2;}
+
+#sensorGasDisponibilidade,#sensorGasConsulta{display:block;font-size:12px;line-height:1.45;color:var(--fg-secondary,#b6c9df);margin-top:5px;}
+#sensorGasId option:disabled{color:#8796ab;}
