@@ -54,22 +54,17 @@ public class VinculoSensorGasService {
         return elegiveis.stream().map(s -> {
             boolean pertenceAqui = pertence(s, flangeId);
             boolean vinculado = pertenceAqui && s.isVinculoGerenciavel();
-            boolean livre = s.getFlange() == null && s.getStatus() == StatusSensor.CADASTRADO;
+            boolean livre = s.getStatus() == StatusSensor.CADASTRADO || s.getStatus() == StatusSensor.INSTALADO;
             boolean selecionavel = s.isVinculoGerenciavel() && (vinculado || livre);
             boolean confirmavel = selecionavel && (s.getStatus() == StatusSensor.CADASTRADO || s.getStatus() == StatusSensor.INSTALADO);
             String situacao;
-            if (s.getFlange() != null && !pertenceAqui) {
-                situacao = "Indisponível · vinculado a " + s.getFlange().getNomeFlange()
-                        + (s.getFlange().isAtivo() ? "" : " (arquivada)");
-            } else if (!s.isVinculoGerenciavel()) {
-                situacao = "Instrumentação legada · vínculo preservado";
-            } else if (vinculado) {
+            if (vinculado) {
                 situacao = s.getStatus() == StatusSensor.INSTALADO
                         ? "Instalado · " + EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).getComunicacao()
 
                         : EstadoComunicacaoSensor.rotuloInstalacao(s);
             } else if (livre) {
-                situacao = "Disponível";
+                situacao = s.getFlange() == null ? "Disponível" : "Disponível para compartilhamento · " + s.getFlangesVinculadas().size() + " flange(s) associada(s)";
             } else {
                 situacao = "Indisponível · " + s.getStatus().getDescricao();
             }
@@ -103,17 +98,19 @@ public class VinculoSensorGasService {
         Map<Long, List<ResumoSensor>> resumo = new HashMap<>();
         for (Sensor sensor : vinculados) {
             EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(List.of(sensor), ultimas, agora, prazo);
-            resumo.computeIfAbsent(sensor.getFlange().getId(), id -> new ArrayList<>()).add(
+            for (Flange f : sensor.getFlangesVinculadas()) {
+                if (!flangeIds.contains(f.getId())) continue;
+                resumo.computeIfAbsent(f.getId(), id -> new ArrayList<>()).add(
                     new ResumoSensor(sensor.getModelo() == null ? sensor.getNomeSensor() : sensor.getModelo(),
                             sensor.getCodigoIdentificacao(), EstadoComunicacaoSensor.rotuloInstalacao(sensor),
                             estado.getComunicacao(), estado.mensagem() + " " + EstadoComunicacaoSensor.integracao(sensor)));
+            }
         }
         return resumo;
     }
 
     private static boolean pertence(Sensor sensor, Long flangeId) {
-        return flangeId != null && sensor.getFlange() != null
-                && flangeId.equals(sensor.getFlange().getId());
+        return sensor.pertenceA(flangeId);
     }
 
     /** Salva os dados e o vínculo em uma só transação; falha não deixa cadastro parcial. */
@@ -165,23 +162,20 @@ public class VinculoSensorGasService {
                 escolhido = atuais.stream().filter(s -> id.equals(s.getId())).findFirst()
                         .orElseGet(() -> sensores.findParaAlterar(id)
                                 .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado.")));
-                if (escolhido.getFlange() != null && !pertence(escolhido, flange.getId())) {
-                    throw new IllegalArgumentException("Este sensor já está vinculado a outra flange. Desvincule-o primeiro.");
-                }
                 if (!escolhido.isVinculoGerenciavel() || escolhido.isArquivado()
-                        || (escolhido.getStatus() != StatusSensor.CADASTRADO && !pertence(escolhido, flange.getId()))) {
+                        || (escolhido.getStatus() != StatusSensor.CADASTRADO && escolhido.getStatus() != StatusSensor.INSTALADO && !pertence(escolhido, flange.getId()))) {
                     throw new IllegalArgumentException("O sensor selecionado não está disponível.");
                 }
             }
             // Altera apenas vínculos do inventário; instrumentação legada permanece preservada.
             for (Sensor atual : atuais) {
                 if (escolhido == null || !Objects.equals(atual.getId(), escolhido.getId())) {
-                    atual.alterarVinculo(null);
+                    atual.removerFlange(flange.getId());
                     sensores.save(atual);
                 }
             }
             if (escolhido != null) {
-                if (!pertence(escolhido, flange.getId())) escolhido.alterarVinculo(flange);
+                if (!pertence(escolhido, flange.getId())) escolhido.adicionarFlange(flange);
                 if (confirmarInstalacao) {
                     if (escolhido.getStatus() != StatusSensor.CADASTRADO && escolhido.getStatus() != StatusSensor.INSTALADO) {
                         throw new IllegalArgumentException("O sensor está indisponível para registro de instalação.");
