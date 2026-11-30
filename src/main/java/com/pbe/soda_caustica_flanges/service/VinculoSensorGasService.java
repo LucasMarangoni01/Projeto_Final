@@ -28,6 +28,8 @@ public class VinculoSensorGasService {
 
     public record Opcao(Long id, String nome, String modelo, String identificador,
                         String situacao, boolean vinculado) {
+        public Long getId() { return id; }
+        public String getSituacao() { return situacao; }
         public String getRotulo() {
             return nome + " · " + modelo + " · " + identificador + (vinculado ? " (vinculado)" : "");
         }
@@ -37,7 +39,7 @@ public class VinculoSensorGasService {
     public List<Opcao> opcoes(Long flangeId) {
         List<Sensor> elegiveis = sensores.findAllByOrderByCodigoIdentificacaoAsc().stream()
                 .filter(s -> s.getTipo() == TipoSensor.DETECCAO_GAS)
-                .filter(s -> pertence(s, flangeId) || (s.getFlange() == null && s.getStatus() != StatusSensor.DESATIVADO))
+                .filter(s -> pertence(s, flangeId) || (s.getFlange() == null && s.getStatus() == StatusSensor.CADASTRADO))
                 .toList();
         List<Long> ids = elegiveis.stream().filter(s -> pertence(s, flangeId) && s.getStatus() == StatusSensor.INSTALADO)
                 .map(Sensor::getId).toList();
@@ -65,6 +67,9 @@ public class VinculoSensorGasService {
     /** Salva os dados e o vínculo em uma só transação; falha não deixa cadastro parcial. */
     @Transactional
     public Flange salvar(Flange dados, String selecao) {
+        if (dados.getUnidade() == null || !dados.getUnidade().isAtivo()) {
+            throw new IllegalArgumentException("Selecione uma unidade ativa.");
+        }
         boolean novo = dados.getId() == null;
         Flange flange;
         if (novo) {
@@ -88,7 +93,7 @@ public class VinculoSensorGasService {
                         .orElseGet(() -> sensores.findParaAlterar(id)
                                 .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado.")));
                 if (escolhido.getTipo() != TipoSensor.DETECCAO_GAS
-                        || (escolhido.getStatus() == StatusSensor.DESATIVADO && !pertence(escolhido, flange.getId()))) {
+                        || (escolhido.getStatus() != StatusSensor.CADASTRADO && !pertence(escolhido, flange.getId()))) {
                     throw new IllegalArgumentException("O sensor selecionado não está disponível.");
                 }
                 if (escolhido.getFlange() != null && !pertence(escolhido, flange.getId())) {
