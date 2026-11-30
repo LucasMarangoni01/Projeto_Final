@@ -105,6 +105,7 @@ class HomeControllerTest {
 
         Sensor sensor = new Sensor();
         sensor.setId(70L);
+        sensor.setTipo(TipoSensor.TEMPERATURA_SUPERFICIE);
         sensor.setStatus(StatusSensor.INSTALADO);
         sensor.setFlange(flange);
         when(sensores.findByFlange_IdIn(List.of(37L))).thenReturn(List.of(sensor));
