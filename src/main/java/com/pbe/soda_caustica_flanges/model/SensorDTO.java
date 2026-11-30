@@ -11,8 +11,6 @@ public class SensorDTO {
 
     private Long id;
 
-    @NotBlank(message = "Informe o código de identificação do sensor.")
-    @Size(max = 60, message = "O código deve ter no máximo 60 caracteres.")
     private String codigoIdentificacao;
 
     // Perfil técnico legado, nunca selecionado pelo formulário.
