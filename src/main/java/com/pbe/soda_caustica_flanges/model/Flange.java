@@ -32,7 +32,7 @@ public class Flange {
     private Double tempAmbiente;
 
     @NotNull(message = "A data de entrada é obrigatória.")
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     @Column(name = "data_entrada", nullable = false)
     private LocalDate dataEntrada;
 
@@ -141,6 +141,7 @@ public class Flange {
     public LocalDate getDataEntrada() { return dataEntrada; }
     public void setDataEntrada(LocalDate dataEntrada) { this.dataEntrada = dataEntrada; }
 
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     public LocalDate getData_entrada() { return dataEntrada; }
     public void setData_entrada(LocalDate dataEntrada) { this.dataEntrada = dataEntrada; }
 
