@@ -392,6 +392,26 @@
             // Somente estados das flanges visiveis sao usados; nao inventar
             // flanges novas se o cadastro mudar ate o proximo reload.
             recebidos.forEach((value,id) => real.set(id,value));
+            if (Array.isArray(dados.inventario)) {
+                for (const item of dados.inventario) {
+                    const card = cardsPorId.get(String(item.flangeId));
+                    if (!card) continue;
+                    const count = card.querySelector('.fc-sensor-count');
+                    const types = card.querySelector('.fc-sensor-types');
+                    const equipment = card.querySelector('.fc-sensor-equipment');
+                    if (count) count.textContent = item.total + ' sensor(es) cadastrado(s) · ' + item.instalados + ' instalado(s)';
+                    if (types) { types.hidden = !item.tipos; types.textContent = item.tipos ? 'Tipos: ' + item.tipos : ''; }
+                    if (equipment) { equipment.hidden = !item.equipamentos; equipment.textContent = item.equipamentos || ''; }
+                }
+                const totais = {
+                    dashboardSensoresTotal: dados.inventario.reduce((n,i)=>n + (Number(i.total)||0),0),
+                    dashboardSensoresInstalados: dados.inventario.reduce((n,i)=>n + (Number(i.instalados)||0),0),
+                    dashboardFlangesSemSensor: dados.inventario.filter(i=>Number(i.total)===0).length
+                };
+                for (const [id, valor] of Object.entries(totais)) {
+                    const el = document.getElementById(id); if (el) el.textContent = String(valor);
+                }
+            }
             mostrarEventos(dados.eventos);
             board.dataset.alertasReais = String(totalReal);
             board.dataset.conexao = 'ok';

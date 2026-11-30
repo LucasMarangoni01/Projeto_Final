@@ -2,6 +2,9 @@ package com.pbe.soda_caustica_flanges.model;
 
 public enum TipoSensor {
 
+    INVENTARIO_GENERICO("Inventário · sem perfil de integração",
+            "Tipo descritivo livre. Nenhuma integração física habilitada por cadastro."),
+
     /*
      * Único tipo permitido para novos cadastros na nova fase do TCC.
      * Não implica detecção de soda cáustica ou validação industrial.

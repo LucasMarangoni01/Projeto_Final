@@ -1,13 +1,11 @@
 package com.pbe.soda_caustica_flanges.service;
 
 import com.pbe.soda_caustica_flanges.model.*;
-import com.pbe.soda_caustica_flanges.repository.FlangeRepository;
 import com.pbe.soda_caustica_flanges.repository.SensorRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,13 +17,13 @@ import java.util.HexFormat;
 public class SensorService {
 
     private final SensorRepository sensorRepository;
-    private final FlangeRepository flangeRepository;
+    private final IdentificadorSensorService identificadores;
 
     public SensorService(
             SensorRepository sensorRepository,
-            FlangeRepository flangeRepository) {
+            IdentificadorSensorService identificadores) {
         this.sensorRepository = sensorRepository;
-        this.flangeRepository = flangeRepository;
+        this.identificadores = identificadores;
     }
 
     @Transactional(readOnly = true)
@@ -41,104 +39,43 @@ public class SensorService {
 
     @Transactional
     public Sensor salvar(SensorDTO dados) {
-        // Nova fase do protótipo: somente sensores de gás podem ser cadastrados.
-        // Os tipos anteriores permanecem no enum para ler registros já existentes.
-        if (dados.getId() == null && dados.getTipo() != TipoSensor.DETECCAO_GAS) {
-            throw new IllegalArgumentException(
-                    "Novos cadastros aceitam somente sensores de gás. "
-                            + "Sensores anteriores são mantidos para histórico."
-            );
+        if (normalizar(dados.getNomeSensor()) == null || normalizar(dados.getTipoDescritivo()) == null
+                || normalizar(dados.getModelo()) == null
+                || dados.getNomeSensor().trim().length() > 120 || dados.getTipoDescritivo().trim().length() > 120
+                || dados.getModelo().trim().length() > 100
+                || (dados.getFabricante() != null && dados.getFabricante().trim().length() > 100)
+                || (dados.getObservacoes() != null && dados.getObservacoes().trim().length() > 1000)) {
+            throw new IllegalArgumentException("Informe nome, modelo e tipo válidos e respeite os limites dos campos.");
         }
 
-        String codigo = dados.getCodigoIdentificacao().trim().toUpperCase(Locale.ROOT);
-
-        boolean codigoDuplicado = dados.getId() == null
-                ? sensorRepository.existsByCodigoIdentificacaoIgnoreCase(codigo)
-                : sensorRepository.existsByCodigoIdentificacaoIgnoreCaseAndIdNot(
-                        codigo,
-                        dados.getId()
-                );
-
-        if (codigoDuplicado) {
-            throw new IllegalArgumentException(
-                    "Já existe um sensor cadastrado com este código de identificação."
-            );
-        }
-
-        if (dados.getUltimaCalibracao() != null
-                && dados.getProximaCalibracao() != null
-                && dados.getProximaCalibracao().isBefore(dados.getUltimaCalibracao())) {
-            throw new IllegalArgumentException(
-                    "A próxima calibração não pode ser anterior à última calibração."
-            );
-        }
-
-        if (dados.getStatus() == StatusSensor.INSTALADO
-                && dados.getDataInstalacao() == null) {
-            throw new IllegalArgumentException(
-                    "Informe a data de instalação para marcar o sensor como instalado."
-            );
-        }
-
-        if (dados.getTipo() == TipoSensor.TEMPERATURA_SUPERFICIE
-                && dados.getStatus() == StatusSensor.INSTALADO
-                && dados.getLimiteTemperaturaAlerta() == null) {
-            throw new IllegalArgumentException(
-                    "Defina o limite térmico aprovado pelo responsável técnico para instalar o sensor."
-            );
-        }
-
-        Flange flange = dados.getFlangeId() == null ? null :
-                flangeRepository.findParaAlterar(dados.getFlangeId())
-                .orElseThrow(() -> new IllegalArgumentException("A flange selecionada não existe."));
-
+        // A página Sensores só altera metadados. Mesmo um POST manual não muda
+        // vínculo, identificador, perfil técnico, instalação ou calibração.
         Sensor sensor = dados.getId() == null ? new Sensor() :
                 sensorRepository.findParaAlterar(dados.getId())
-                .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado."));
+                        .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado."));
+        if (sensor.isArquivado()) throw new IllegalArgumentException("Sensor excluído do inventário ativo.");
 
-        Long anterior = sensor.getFlange() == null ? null : sensor.getFlange().getId();
-        Long destino = flange == null ? null : flange.getId();
-        boolean mantendoVinculoExistente = java.util.Objects.equals(anterior, destino);
-        if (sensor.getId() != null && sensor.getTipo() != dados.getTipo()) {
-            throw new IllegalArgumentException("O tipo do sensor existente não pode ser alterado.");
+        if (sensor.getId() == null) {
+            sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+            sensor.setCodigoIdentificacao(identificadores.gerar());
+            sensor.setStatus(StatusSensor.CADASTRADO);
         }
-        if (flange == null && dados.getTipo() != TipoSensor.DETECCAO_GAS) {
-            throw new IllegalArgumentException("Sensores legados devem manter uma flange vinculada.");
-        }
-        if (flange == null && dados.getStatus() == StatusSensor.INSTALADO) {
-            throw new IllegalArgumentException("Um sensor sem flange não pode ser marcado como instalado.");
-        }
-        if (flange != null && (!flange.isAtivo() ||
-                (flange.getUnidade() != null && !flange.getUnidade().isAtivo()))
-                && !mantendoVinculoExistente) {
-            throw new IllegalArgumentException("A flange selecionada não está disponível.");
-        }
-        if (dados.getTipo() == TipoSensor.DETECCAO_GAS && !mantendoVinculoExistente) {
-            if (anterior != null && destino != null) {
-                throw new IllegalArgumentException("O sensor já possui vínculo. Desvincule-o antes de associar a outra flange.");
-            }
-            if (destino != null && sensorRepository.findVinculadosParaAlterar(destino, TipoSensor.DETECCAO_GAS)
-                    .stream().anyMatch(outro -> !java.util.Objects.equals(outro.getId(), sensor.getId()))) {
-                throw new IllegalArgumentException("A flange já possui sensor de gás. Use a edição da flange para substituí-lo.");
-            }
-        }
-
-        sensor.setCodigoIdentificacao(codigo);
-        sensor.setTipo(dados.getTipo());
+        sensor.setNomeSensor(normalizar(dados.getNomeSensor()));
+        sensor.setTipoDescritivo(normalizar(dados.getTipoDescritivo()));
         sensor.setFabricante(normalizar(dados.getFabricante()));
         sensor.setModelo(normalizar(dados.getModelo()));
-        sensor.setNumeroSerie(normalizar(dados.getNumeroSerie()));
-        sensor.alterarVinculo(flange);
-        sensor.setStatus(dados.getStatus() == null
-                ? StatusSensor.CADASTRADO
-                : dados.getStatus());
-        sensor.setDataInstalacao(flange == null ? null : dados.getDataInstalacao());
-        sensor.setUltimaCalibracao(dados.getUltimaCalibracao());
-        sensor.setProximaCalibracao(dados.getProximaCalibracao());
         sensor.setObservacoes(normalizar(dados.getObservacoes()));
-        sensor.setLimiteTemperaturaAlerta(dados.getLimiteTemperaturaAlerta());
 
-        return sensorRepository.save(sensor);
+        return sensorRepository.saveAndFlush(sensor);
+    }
+
+    @Transactional
+    public void excluir(Long id) {
+        Sensor sensor = sensorRepository.findParaAlterar(id)
+                .orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado."));
+        if (sensor.isArquivado()) throw new IllegalArgumentException("Sensor já excluído.");
+        sensor.arquivar();
+        sensorRepository.saveAndFlush(sensor);
     }
 
     /**
@@ -151,10 +88,10 @@ public class SensorService {
 
         // O contrato de telemetria de gas depende do gas-alvo e do modelo validado.
         // Nao emitir credencial que possa ser confundida com integracao funcional.
-        if (sensor.getTipo() == TipoSensor.DETECCAO_GAS) {
+        if (sensor.isVinculoGerenciavel() || sensor.isArquivado()) {
             throw new IllegalArgumentException(
-                    "A integração do sensor de gás ainda não está homologada. "
-                            + "Defina o gás-alvo e o modelo antes de habilitar a comunicação."
+                    "A integração deste sensor ainda não está homologada. "
+                            + "O cadastro descritivo não habilita comunicação física."
             );
         }
 
@@ -178,7 +115,7 @@ public class SensorService {
 
     @Transactional(readOnly = true)
     public boolean validarTokenHardware(Sensor sensor, String tokenRecebido) {
-        if (sensor == null || tokenRecebido == null || tokenRecebido.isBlank()
+        if (sensor == null || sensor.isArquivado() || sensor.isVinculoGerenciavel() || tokenRecebido == null || tokenRecebido.isBlank()
                 || sensor.getTokenHardwareHash() == null
                 || sensor.getStatus() != StatusSensor.INSTALADO
                 || sensor.getFlange() == null

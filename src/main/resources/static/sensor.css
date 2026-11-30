@@ -895,3 +895,14 @@
         width: 100%;
     }
 }
+
+.sensor-form-panel[hidden],.sensor-table tr[hidden]{display:none!important;}
+.sensor-header-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.sensor-inventory-tools select{font:inherit;color:var(--text-primary);background:var(--bg-card,#20354c);border:1px solid var(--border-color,#6583a3);padding:9px;border-radius:6px;max-width:100%;}
+.sensor-delete-button{color:#fca5a5;border:1px solid #ac5261;background:transparent;border-radius:6px;padding:6px 9px;cursor:pointer;}
+html[data-theme="light"] .sensor-delete-button{color:#991b3d;}
+.sensor-workspace:has(.sensor-form-panel[hidden]){grid-template-columns:minmax(0,1fr);}
+
+.sensor-workspace-inventario {grid-template-columns:minmax(0,1fr);}
+.sensor-workspace-inventario:not(.form-open):has(.sensor-form-panel[hidden]){display:none;}
+.sensor-table td {overflow-wrap:anywhere;}

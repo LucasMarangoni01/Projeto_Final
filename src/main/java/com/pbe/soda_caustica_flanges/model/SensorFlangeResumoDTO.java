@@ -9,7 +9,7 @@ public class SensorFlangeResumoDTO {
     private final String unidade;
     private final long totalSensores;
     private final long instalados;
-    private final List<TipoSensor> tiposSensores;
+    private final List<String> tiposSensores;
 
     public SensorFlangeResumoDTO(
             Long flangeId,
@@ -17,7 +17,7 @@ public class SensorFlangeResumoDTO {
             String unidade,
             long totalSensores,
             long instalados,
-            List<TipoSensor> tiposSensores) {
+            List<String> tiposSensores) {
         this.flangeId = flangeId;
         this.nomeFlange = nomeFlange;
         this.unidade = unidade;
@@ -31,5 +31,5 @@ public class SensorFlangeResumoDTO {
     public String getUnidade() { return unidade; }
     public long getTotalSensores() { return totalSensores; }
     public long getInstalados() { return instalados; }
-    public List<TipoSensor> getTiposSensores() { return tiposSensores; }
+    public List<String> getTiposSensores() { return tiposSensores; }
 }

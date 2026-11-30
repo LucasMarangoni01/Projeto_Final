@@ -38,5 +38,10 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
     List<Sensor> findVinculadosParaAlterar(@org.springframework.data.repository.query.Param("id") Long id,
             @org.springframework.data.repository.query.Param("tipo") com.pbe.soda_caustica_flanges.model.TipoSensor tipo);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT s FROM Sensor s WHERE s.flange.id = :id AND s.tipo IN :tipos AND s.arquivadoEm IS NULL ORDER BY s.id")
+    List<Sensor> findVinculosInventarioParaAlterar(@org.springframework.data.repository.query.Param("id") Long id,
+            @org.springframework.data.repository.query.Param("tipos") List<com.pbe.soda_caustica_flanges.model.TipoSensor> tipos);
+
     long countByFlange_Id(Long flangeId);
 }
