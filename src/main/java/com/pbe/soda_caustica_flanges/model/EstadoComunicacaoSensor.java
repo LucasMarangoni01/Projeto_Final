@@ -41,6 +41,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         return switch (codigo) {
             case "LEITURA_RECENTE" -> "Online";
             case "AGUARDANDO_DADOS" -> "Aguardando dados";
+            case "INTEGRACAO_PENDENTE" -> "Integração pendente";
             case "LEITURA_DESATUALIZADA" -> "Offline";
             case "NAO_INSTALADO" -> "Aguardando instalação";
             case "SEM_SENSOR" -> "Sem sensor";
@@ -83,10 +84,15 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         LocalDateTime limite = agora.minusMinutes(prazo);
         int semPrimeiraLeitura = 0;
         int semAtualizacao = 0;
+        int semIntegracao = 0;
         boolean todosAvaliados = instalados.size() == sensores.size();
         boolean limiteUltrapassado = false;
 
         for (Sensor sensor : instalados) {
+            if (sensor.getTipo() != TipoSensor.TEMPERATURA_SUPERFICIE) {
+                semIntegracao++;
+                continue;
+            }
             LeituraSensor ultima = ultimasPorSensor.get(sensor.getId());
             if (!leituraValida(sensor, ultima)) {
                 semPrimeiraLeitura++;
@@ -119,6 +125,11 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
                             + "ainda não enviaram a primeira leitura. A integração do "
                             + "hardware pode estar pendente; comunicação não confirmada.",
                     25);
+        }
+
+        if (semIntegracao > 0) {
+            return new EstadoComunicacaoSensor("INTEGRACAO_PENDENTE", "INTEGRAÇÃO PENDENTE",
+                    semIntegracao + " sensor(es) sem perfil de comunicação habilitado. Instalação cadastrada não comprova transmissão de dados.", 25);
         }
 
         return new EstadoComunicacaoSensor(
