@@ -3,6 +3,7 @@ package com.pbe.soda_caustica_flanges.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.*;
 
 @Entity
 @Table(
@@ -46,6 +47,13 @@ public class Sensor {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "flange_id")
     private Flange flange;
+
+    // A FK original preserva o vínculo primário legado. Associações adicionais são cadastrais.
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "sensor_flange_adicional", joinColumns = @JoinColumn(name = "sensor_id"),
+            inverseJoinColumns = @JoinColumn(name = "flange_id"),
+            uniqueConstraints = @UniqueConstraint(name = "uk_sensor_flange_adicional", columnNames = {"sensor_id", "flange_id"}))
+    private Set<Flange> flangesAdicionais = new LinkedHashSet<>();
 
     @Column(name = "vinculado_em")
     private LocalDateTime vinculadoEm;
@@ -119,7 +127,7 @@ public class Sensor {
     public LocalDateTime getArquivadoEm() { return arquivadoEm; }
     public boolean isArquivado() { return arquivadoEm != null; }
     public void arquivar() {
-        if (flange != null) throw new IllegalArgumentException("Desvincule o sensor antes de excluir.");
+        if (flange != null || !flangesAdicionais.isEmpty()) throw new IllegalArgumentException("Desvincule o sensor de todas as flanges antes de excluir.");
         arquivadoEm = LocalDateTime.now();
         status = StatusSensor.DESATIVADO;
         tokenHardwareHash = null;
@@ -145,6 +153,41 @@ public class Sensor {
     public void setFlange(Flange flange) { this.flange = flange; }
 
     public LocalDateTime getVinculadoEm() { return vinculadoEm; }
+
+    public List<Flange> getFlangesVinculadas() {
+        List<Flange> resultado = new ArrayList<>();
+        if (flange != null) resultado.add(flange);
+        if (isVinculoGerenciavel()) resultado.addAll(flangesAdicionais);
+        return resultado;
+    }
+
+    public boolean pertenceA(Long flangeId) {
+        return flangeId != null && getFlangesVinculadas().stream()
+                .anyMatch(f -> flangeId.equals(f.getId()));
+    }
+
+    public void adicionarFlange(Flange destino) {
+        if (!isVinculoGerenciavel() || isArquivado() || destino == null || destino.getId() == null)
+            throw new IllegalArgumentException("Vínculo cadastral indisponível.");
+        if (pertenceA(destino.getId())) return;
+        if (flange == null) alterarVinculo(destino);
+        else flangesAdicionais.add(destino);
+    }
+
+    public void removerFlange(Long flangeId) {
+        if (!isVinculoGerenciavel() || !pertenceA(flangeId)) return;
+        if (flange != null && flangeId.equals(flange.getId())) {
+            if (flangesAdicionais.isEmpty()) alterarVinculo(null);
+            else {
+                Flange novoPrincipal = flangesAdicionais.stream()
+                        .min(Comparator.comparing(Flange::getId)).orElseThrow();
+                flangesAdicionais.remove(novoPrincipal);
+                flange = novoPrincipal;
+                vinculadoEm = LocalDateTime.now();
+                // O equipamento continua instalado no cadastro; nenhuma leitura é transferida.
+            }
+        } else flangesAdicionais.removeIf(f -> flangeId.equals(f.getId()));
+    }
 
     /** Alteração cadastral; não instala nem aciona equipamento. */
     public void alterarVinculo(Flange destino) {
