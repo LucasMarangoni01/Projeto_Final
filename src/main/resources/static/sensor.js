@@ -18,5 +18,33 @@ document.addEventListener("DOMContentLoaded", function () {
     busca?.addEventListener("input",filtrar);
     filtro?.addEventListener("change",filtrar);
     filtrar();
-
+    let consultando = false;
+    async function atualizarEstados() {
+        if (consultando || document.hidden) return;
+        consultando = true;
+        try {
+            const resposta = await fetch("/sensores/estado", {credentials:"same-origin",cache:"no-store",redirect:"error",headers:{Accept:"application/json"}});
+            if (!resposta.ok) throw new Error("consulta indisponível");
+            const estados = await resposta.json();
+            for (const linha of linhas) {
+                const estado = estados[linha.dataset.sensorId];
+                if (!estado) continue;
+                const comunicacao = linha.querySelector("[data-comunicacao]");
+                const instalacao = linha.querySelector("[data-instalacao]");
+                const amostra = linha.querySelector("[data-amostra]");
+                if (comunicacao) comunicacao.textContent = estado.comunicacao;
+                if (instalacao) instalacao.textContent = estado.instalacao;
+                if (amostra) amostra.textContent = estado.valorBruto == null ? "" :
+                    "Última amostra bruta: " + estado.valorBruto + " · " + new Date(estado.ultimaAmostra).toLocaleString("pt-BR");
+            }
+        } catch (_) {
+            for (const linha of linhas) {
+                const campo = linha.querySelector("[data-comunicacao]");
+                if (campo && campo.textContent === "Online") campo.textContent = "Consulta indisponível";
+            }
+        } finally { consultando = false; }
+    }
+    atualizarEstados();
+    setInterval(atualizarEstados, 5000);
+    document.addEventListener("visibilitychange", atualizarEstados);
 });

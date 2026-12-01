@@ -20,7 +20,7 @@
         <div>
             <span class="sensor-eyebrow">INVENTÁRIO · GERENCIAMENTO DE DISPOSITIVOS</span>
             <h1>Gestão de sensores</h1>
-            <p>Cadastre dispositivos de qualquer modelo e tipo descritivo. Vinculação, instalação cadastrada e comunicação são etapas independentes.</p>
+            <p>Cadastre dispositivos de qualquer modelo e tipo descritivo. A vinculação ativa o cadastro automaticamente. A comunicação depende de amostras reais do dispositivo.</p>
         </div>
         <div class="sensor-header-actions"><a th:href="@{/sensores(novo=true)}" class="sensor-button sensor-button-primary" id="abrirCadastroSensor">Cadastrar sensor</a>
         <a th:href="@{/}" class="sensor-header-link">← Voltar ao dashboard</a></div>
@@ -158,7 +158,7 @@
                 <tr th:if="${#lists.isEmpty(sensores)}">
                     <td colspan="5" class="sensor-table-empty">Nenhum sensor cadastrado. Use o formulário acima para registrar o primeiro equipamento.</td>
                 </tr>
-                <tr th:each="sensor : ${sensores}" data-sensor-row th:attr="data-vinculo=${sensor.arquivado ? 'arquivado' : (sensor.flange != null ? 'vinculado' : (sensor.vinculoGerenciavel and sensor.status.name() == 'CADASTRADO' ? 'disponivel' : 'indisponivel'))}" th:hidden="${sensor.arquivado}">
+                <tr th:each="sensor : ${sensores}" data-sensor-row th:attr="data-sensor-id=${sensor.id},data-vinculo=${sensor.arquivado ? 'arquivado' : (sensor.flange != null ? 'vinculado' : (sensor.vinculoGerenciavel and sensor.status.name() == 'CADASTRADO' ? 'disponivel' : 'indisponivel'))}" th:hidden="${sensor.arquivado}">
                     <td>
                         <strong th:text="${sensor.nomeSensor}">Nome</strong><small class="sensor-code" th:text="${sensor.codigoIdentificacao}">Identificador</small>
                         <small th:if="${sensor.numeroSerie != null}" th:text="${'Série: ' + sensor.numeroSerie}">Série</small>
@@ -170,17 +170,17 @@
                     <td>
                         <span class="sensor-status-pill" th:classappend="${sensor.status.classeCss}"
                               th:text="${sensor.arquivado ? 'Excluído' : (sensor.flange != null ? 'Em utilização' : (sensor.vinculoGerenciavel and sensor.status.name() == 'CADASTRADO' ? 'Disponível' : 'Indisponível'))}">Disponível</span>
-                        <small th:if="${!sensor.arquivado}" th:text="${instalacao[sensor.id]}">Cadastrado</small>
+                        <small data-instalacao th:if="${!sensor.arquivado}" th:text="${instalacao[sensor.id]}">Cadastrado</small>
                     </td>
-                    <td><strong th:text="${comunicacao[sensor.id]}">Comunicação</strong></td>
+                    <td><strong data-comunicacao th:text="${comunicacao[sensor.id]}">Comunicação</strong><small data-amostra></small></td>
                     <td class="sensor-actions-cell">
                         <a class="sensor-edit-link" th:if="${!sensor.arquivado}" th:href="@{/sensores/editar/{id}(id=${sensor.id})}">Editar</a>
                         <form th:if="${!sensor.arquivado and sensor.flange == null}" th:action="@{/sensores/excluir/{id}(id=${sensor.id})}" method="post" onsubmit="return confirm('Excluir do inventário ativo? O histórico será preservado.');"><input type="hidden" name="confirmado" value="true"><button class="sensor-delete-button" type="submit">Excluir</button></form>
                         <small th:if="${!sensor.arquivado and sensor.flange != null}">Desvincule de todas as flanges antes de excluir</small>
-                        <form th:if="${!sensor.vinculoGerenciavel and !sensor.arquivado and sensor.status.name() == 'INSTALADO' and sensor.flange != null and sensor.flange.ativo}"
+                        <form th:if="${!sensor.arquivado and sensor.status.name() == 'INSTALADO' and sensor.flange != null}"
                               th:action="@{/sensores/token/{id}(id=${sensor.id})}" method="post"
                               onsubmit="return confirm('Gerar um novo token? O token anterior será invalidado imediatamente.');">
-                            <button type="submit" class="sensor-token-generate">Gerar token</button>
+                            <button type="submit" class="sensor-token-generate">Configurar comunicação</button>
                         </form>
                     </td>
                 </tr>
@@ -200,6 +200,6 @@
 
 <footer><p>© 2026 Sistema de Monitoramento de Flanges. Todos os direitos reservados.</p></footer>
 <script th:src="@{/menu.js}"></script>
-<script th:src="@{/sensor.js}"></script>
+<script th:src="@{/sensor.js(v=20261201-2)}"></script>
 </body>
 </html>

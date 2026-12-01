@@ -17,7 +17,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         this(codigo, rotulo, mensagem, prioridade, "Não avaliado");
     }
 
-    /** Somente o contrato térmico autenticado atualmente existente comprova leitura válida.
+    /** Validação das leituras térmicas legadas. As amostras de bancada usam registro separado.
      * Registros de origem não verificada ou exercícios permanecem no histórico. */
     public static boolean leituraValida(Sensor sensor, LeituraSensor leitura) {
         if (sensor == null || leitura == null || sensor.getTipo() != TipoSensor.TEMPERATURA_SUPERFICIE
@@ -90,7 +90,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
                 todosAvaliados = false;
                 LocalDateTime amostra = sensor.getUltimaAmostraBancadaEm();
                 if (amostra == null || sensor.getUltimoValorBruto() == null) semPrimeiraLeitura++;
-                else if (amostra.isBefore(limite) || amostra.isAfter(agora.plusMinutes(1))) semAtualizacao++;
+                else if (amostra.isBefore(agora.minusSeconds(60)) || amostra.isAfter(agora.plusSeconds(5))) semAtualizacao++;
                 continue;
             }
             if (sensor.getTipo() != TipoSensor.TEMPERATURA_SUPERFICIE) {
@@ -116,8 +116,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
             return new EstadoComunicacaoSensor(
                     "LEITURA_DESATUALIZADA", "SEM COMUNICAÇÃO",
                     semAtualizacao + " sensor(es) instalado(s) já enviaram leituras, "
-                            + "mas não há leitura válida recente dentro da referência de "
-                            + prazo + " minutos. Possível interrupção: verifique a comunicação; "
+                            + "mas não há leitura válida dentro do prazo de comunicação. Possível interrupção: verifique a comunicação; "
                             + "isso não comprova defeito nem vazamento.",
                     55);
         }

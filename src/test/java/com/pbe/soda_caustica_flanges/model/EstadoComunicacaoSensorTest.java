@@ -43,7 +43,7 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(registrado), Map.of(), AGORA, 15);
         assertEquals("NAO_INSTALADO", estado.codigo());
-        assertEquals("AGUARDANDO INSTALAÇÃO", estado.rotulo());
+        assertEquals("SEM COMUNICAÇÃO", estado.rotulo());
     }
 
     @Test
@@ -52,8 +52,8 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(instalado), Map.of(), AGORA, 15);
         assertEquals("AGUARDANDO_DADOS", estado.codigo());
-        assertEquals("Aguardando dados", estado.getComunicacao());
-        assertEquals("AGUARDANDO DADOS", estado.rotulo());
+        assertEquals("Sem comunicação", estado.getComunicacao());
+        assertEquals("SEM COMUNICAÇÃO", estado.rotulo());
         assertTrue(estado.mensagem().contains("primeira leitura"));
     }
 
@@ -64,8 +64,8 @@ class EstadoComunicacaoSensorTest {
                 List.of(instalado), Map.of(3L, leitura(instalado, AGORA.minusMinutes(16))),
                 AGORA, 15);
         assertEquals("LEITURA_DESATUALIZADA", estado.codigo());
-        assertEquals("OFFLINE", estado.rotulo());
-        assertEquals("Offline", estado.getComunicacao());
+        assertEquals("SEM COMUNICAÇÃO", estado.rotulo());
+        assertEquals("Sem comunicação", estado.getComunicacao());
         assertTrue(estado.mensagem().contains("Possível interrupção"));
     }
 
@@ -133,12 +133,12 @@ class EstadoComunicacaoSensorTest {
         Sensor sensor = sensor(13, StatusSensor.INSTALADO);
         sensor.setLimiteTemperaturaAlerta(30.0);
         LeituraSensor recente = leitura(sensor, AGORA);
-        assertEquals("Aguardando dados", EstadoComunicacaoSensor.avaliar(
+        assertEquals("Sem comunicação", EstadoComunicacaoSensor.avaliar(
                 List.of(sensor), Map.of(), AGORA, 15).getComunicacao());
         var primeira = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,recente), AGORA,15);
         assertEquals("Online", primeira.getComunicacao());
         assertEquals("Normal", primeira.monitoramento());
-        assertEquals("Offline",EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,recente), AGORA.plusMinutes(16),15).getComunicacao());
+        assertEquals("Sem comunicação",EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,recente), AGORA.plusMinutes(16),15).getComunicacao());
         LeituraSensor nova = leitura(sensor, AGORA.plusMinutes(17));
         nova.setTemperatura(31.0);
         var recuperada = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,nova),AGORA.plusMinutes(17),15);
@@ -152,7 +152,7 @@ class EstadoComunicacaoSensorTest {
         LeituraSensor registro = leitura(sensor, AGORA);
         for (String origem : List.of("SIMULACAO","HARDWARE","NAO_VERIFICADA")) {
             registro.setOrigem(origem);
-            assertEquals("Aguardando dados",EstadoComunicacaoSensor.avaliar(
+            assertEquals("Sem comunicação",EstadoComunicacaoSensor.avaliar(
                     List.of(sensor), Map.of(14L,registro),AGORA,15).getComunicacao());
         }
         registro.setOrigem("MQTT");
@@ -161,13 +161,13 @@ class EstadoComunicacaoSensorTest {
     }
 
     @Test
-    void sensorGenericoInstaladoSemPerfilNaoAguardaLeituraImpossivel() {
+    void sensorGenericoInstaladoSemAmostraNaoFicaOnline() {
         Sensor sensor = sensor(15, StatusSensor.INSTALADO);
         for (TipoSensor tipo : List.of(TipoSensor.INVENTARIO_GENERICO, TipoSensor.DETECCAO_GAS)) {
             sensor.setTipo(tipo);
             var estado = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(), AGORA, 15);
-            assertEquals("INTEGRACAO_PENDENTE", estado.codigo());
-            assertEquals("Integração pendente", estado.getComunicacao());
+            assertEquals("AGUARDANDO_DADOS", estado.codigo());
+            assertEquals("Sem comunicação", estado.getComunicacao());
             assertEquals("Não avaliado", estado.monitoramento());
         }
     }

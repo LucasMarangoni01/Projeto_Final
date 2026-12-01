@@ -24,24 +24,19 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () {
     const campo = document.getElementById("sensorGasId");
     const situacao = document.getElementById("sensorGasSituacao");
-    const confirmar = document.getElementById("confirmarInstalacao");
     const disponibilidade = document.getElementById("sensorGasDisponibilidade");
     const consulta = document.getElementById("sensorGasConsulta");
-    if (!campo || !situacao || !confirmar) return;
+    if (!campo || !situacao) return;
 
     let consultando = false;
     // Não substitui a escolha de um administrador nem desvincula silenciosamente.
     let escolha = campo.value;
-    let confirmacaoEditada = false;
     let assinaturaInicial = null;
     let vinculosMudaram = false;
     let ultimaResposta = null;
     function atualizar() {
         const selecionado = campo.selectedOptions[0];
         const valido = !!selecionado && !selecionado.disabled;
-        confirmar.disabled = !valido || selecionado.dataset.confirmavel !== "true";
-        if (confirmar.disabled) confirmar.checked = false;
-        else if (!confirmacaoEditada && selecionado.dataset.instalado === "true") confirmar.checked = true;
         situacao.textContent = escolha ? (selecionado?.dataset.situacao || "") : "";
         campo.setCustomValidity(vinculosMudaram
             ? "O vínculo desta flange mudou em outra sessão. Recarregue o formulário antes de salvar."
@@ -53,7 +48,6 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
         const assinatura = atuais.join(",");
         if (assinaturaInicial === null) assinaturaInicial = assinatura;
         else if (assinaturaInicial !== assinatura) vinculosMudaram = true;
-        const anterior = confirmar.checked;
         const frag = document.createDocumentFragment();
         const sem = new Option("Nenhum sensor vinculado", "");
         frag.append(sem);
@@ -62,20 +56,12 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
             const opt = new Option(sensor.rotulo, String(sensor.id));
             opt.disabled = !sensor.selecionavel;
             opt.dataset.situacao = sensor.situacao;
-            opt.dataset.confirmavel = String(sensor.confirmavel);
             opt.dataset.instalado = String(sensor.instalado);
             opt.dataset.vinculado = String(sensor.vinculado);
             frag.append(opt);
         }
-        if (escolha && !Array.from(frag.children).some(opt=>opt.value===escolha)) {
-            const removido = new Option("Sensor não disponível nesta consulta", escolha);
-            removido.disabled = true;
-            removido.dataset.situacao = "O sensor foi excluído ou não está mais disponível.";
-            frag.append(removido);
-        }
         campo.replaceChildren(frag);
         campo.value = escolha;
-        confirmar.checked = anterior;
         disponibilidade.textContent = opcoes.some(s=>s.selecionavel) ? "" :
             "Nenhum sensor selecionável. Os indisponíveis estão identificados na lista.";
         atualizar();
@@ -83,11 +69,8 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 
     campo.addEventListener("change", () => {
         escolha = campo.value;
-        confirmacaoEditada = false;
-        confirmar.checked = false;
         atualizar();
     });
-    confirmar.addEventListener("change", () => { confirmacaoEditada = true; });
     campo.form?.addEventListener("submit", e => {
         atualizar();
         if (!campo.checkValidity()) { e.preventDefault(); campo.reportValidity(); }

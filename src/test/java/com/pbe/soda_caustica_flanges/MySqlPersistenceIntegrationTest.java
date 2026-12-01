@@ -233,7 +233,7 @@ class MySqlPersistenceIntegrationTest {
     }
 
     @Test
-    void dataPersonalizadaEInstalacaoConfirmadaPersistemSemHabilitarComunicacao() {
+    void dataPersonalizadaEInstalacaoAutomaticaPersistemSemInventarComunicacao() {
         Unidade unidade = unidades.save(new Unidade("Teste data e instalação", "Laboratório", true));
         Sensor sensor = new Sensor();
         sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
@@ -248,7 +248,7 @@ class MySqlPersistenceIntegrationTest {
         nova.setTempAmbiente(20.0);
         nova.setUnidade(unidade);
         nova.setDataEntrada(LocalDate.of(2024, 2, 29));
-        Long flangeId = vinculos.salvar(nova, sensorId.toString(), true).getId();
+        Long flangeId = vinculos.salvar(nova, sensorId.toString()).getId();
         em.clear();
         Flange salva = flanges.findById(flangeId).orElseThrow();
         assertEquals(LocalDate.of(2024, 2, 29), salva.getDataEntrada());
@@ -256,7 +256,7 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(StatusSensor.INSTALADO, instalado.getStatus());
         assertNotNull(instalado.getDataInstalacao());
         assertNull(instalado.getTokenHardwareHash());
-        assertEquals("Integração pendente", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
+        assertEquals("Sem comunicação", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
 
         // Objeto separado reproduz os dados recebidos do formulário de edição.
         Flange alteracao = new Flange();
@@ -287,11 +287,11 @@ class MySqlPersistenceIntegrationTest {
         sensor.setCodigoIdentificacao("OPCAO-A");
         sensores.saveAndFlush(sensor);
         Long id = sensor.getId();
-        vinculos.salvar(a, id.toString(), true);
+        vinculos.salvar(a, id.toString());
         var ocupado = vinculos.opcoes(b.getId()).stream().filter(o -> o.id().equals(id)).findFirst().orElseThrow();
         assertTrue(ocupado.selecionavel());
         assertTrue(ocupado.situacao().contains("compartilhamento"));
-        vinculos.salvar(b, id.toString(), true);
+        vinculos.salvar(b, id.toString());
         vinculos.salvar(b, id.toString(), true);
         em.flush();
         em.clear();
@@ -321,6 +321,48 @@ class MySqlPersistenceIntegrationTest {
         em.clear();
         assertEquals(0, sensores.countByFlange_Id(b.getId()));
         assertEquals(StatusSensor.CADASTRADO, sensores.findById(id).orElseThrow().getStatus());
+    }
+
+    @Autowired private com.pbe.soda_caustica_flanges.service.TelemetriaBancadaService bancada;
+
+    @Test
+    void amostraAutenticadaCompartilhadaPersisteSemGerarAlarmeEExpira() {
+        Unidade unidade = unidades.save(new Unidade("Bancada teste", "Laboratório", true));
+        Flange a = criarFlange(unidade,"F-BANCADA-A");
+        Flange b = criarFlange(unidade,"F-BANCADA-B");
+        Sensor sensor = new Sensor();
+        sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        sensor.setCodigoIdentificacao("BANCADA-TESTE-01");
+        sensores.saveAndFlush(sensor);
+        Long id = sensor.getId();
+        vinculos.salvar(a,id.toString());
+        vinculos.salvar(b,id.toString());
+        assertEquals(StatusSensor.INSTALADO,sensor.getStatus());
+        String token = inventario.gerarTokenHardware(id);
+        TelemetriaDTO dados = new TelemetriaDTO();
+        dados.setToken(token);
+        dados.setIdMensagem("amostra_teste_01");
+        dados.setValorBruto(123);
+        dados.setColetadaEmEpochMs(java.time.Instant.now().toEpochMilli());
+        assertTrue(bancada.receber("BANCADA-TESTE-01",dados));
+        assertFalse(bancada.receber("BANCADA-TESTE-01",dados));
+        em.flush();
+        em.clear();
+        Sensor salvo = sensores.findById(id).orElseThrow();
+        assertEquals(123,salvo.getUltimoValorBruto());
+        var resumo = vinculos.resumoPorFlange(List.of(a.getId(),b.getId()));
+        assertEquals("Online",resumo.get(a.getId()).getFirst().comunicacao());
+        assertEquals("Online",resumo.get(b.getId()).getFirst().comunicacao());
+        var expirado = EstadoComunicacaoSensor.avaliar(List.of(salvo),java.util.Map.of(),
+                salvo.getUltimaAmostraBancadaEm().plusSeconds(61),15);
+        assertEquals("Sem comunicação",expirado.getComunicacao());
+        assertEquals(StatusSensor.INSTALADO,salvo.getStatus());
+        dados.setIdMensagem("amostra_teste_02");
+        dados.setColetadaEmEpochMs(java.time.Instant.now().toEpochMilli());
+        assertTrue(bancada.receber("BANCADA-TESTE-01",dados));
+        assertEquals("Online",vinculos.resumoPorFlange(List.of(b.getId())).get(b.getId()).getFirst().comunicacao());
+        assertEquals(StatusFlange.NORMAL,flanges.findById(a.getId()).orElseThrow().getStatus());
+        assertEquals(StatusFlange.NORMAL,flanges.findById(b.getId()).orElseThrow().getStatus());
     }
 
     @Test

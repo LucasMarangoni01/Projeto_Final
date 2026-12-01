@@ -109,6 +109,28 @@ public class SensorController {
         }
     }
 
+    @GetMapping("/estado")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<Map<Long, EstadoSensor>> estado() {
+        List<Sensor> todos = sensorService.listarTodos();
+        List<Long> ids = todos.stream().filter(s -> !s.isArquivado() && s.getStatus() == StatusSensor.INSTALADO)
+                .map(Sensor::getId).toList();
+        Map<Long, LeituraSensor> ultimas = ids.isEmpty() ? Map.of() : leituras.findUltimasPorSensores(ids).stream()
+                .collect(Collectors.toMap(l -> l.getSensor().getId(), l -> l, (a,b) -> a));
+        Map<Long, EstadoSensor> resultado = new java.util.HashMap<>();
+        LocalDateTime agora = LocalDateTime.now();
+        for (Sensor s : todos) {
+            String comunicacao = s.isArquivado() ? "Excluído · histórico" : s.getFlange() == null ? "Sem comunicação"
+                    : EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).getComunicacao();
+            resultado.put(s.getId(), new EstadoSensor(EstadoComunicacaoSensor.rotuloInstalacao(s), comunicacao,
+                    s.getUltimoValorBruto(), s.getUltimaAmostraBancadaEm() == null ? null : s.getUltimaAmostraBancadaEm().toString(),
+                    s.getFlangesVinculadas().size()));
+        }
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(resultado);
+    }
+
+    public record EstadoSensor(String instalacao, String comunicacao, Integer valorBruto, String ultimaAmostra, int flanges) {}
+
     private void prepararPagina(
             Model model,
             SensorDTO sensorDTO,
@@ -125,9 +147,8 @@ public class SensorController {
         Map<Long, String> instalacao = new java.util.HashMap<>();
         for (Sensor s : todos) {
             String estado = s.isArquivado() ? "Excluído · histórico" :
-                    s.getFlange() == null ? "Sem comunicação confirmada" :
-                    EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, LocalDateTime.now(), prazo).getComunicacao()
-                            + " · " + EstadoComunicacaoSensor.integracao(s);
+                    s.getFlange() == null ? "Sem comunicação" :
+                    EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, LocalDateTime.now(), prazo).getComunicacao();
             comunicacao.put(s.getId(), estado);
             instalacao.put(s.getId(), EstadoComunicacaoSensor.rotuloInstalacao(s));
         }

@@ -87,11 +87,11 @@ class SensorServiceEscopoGasTest {
         verify(sensores).saveAndFlush(sensor);
         verify(sensores,never()).delete(any(Sensor.class));
     }
-    @Test void naoEmiteTokenParaCadastroGenericoOuGas() {
+    @Test void naoEmiteTokenParaCadastroSemFlangeAtiva() {
         for (TipoSensor perfil : new TipoSensor[]{TipoSensor.INVENTARIO_GENERICO,TipoSensor.DETECCAO_GAS}) {
             Sensor sensor = new Sensor(); sensor.setId(12L);sensor.setTipo(perfil);
             sensor.setStatus(StatusSensor.INSTALADO);
-            when(sensores.findById(12L)).thenReturn(Optional.of(sensor));
+            when(sensores.findParaAlterar(12L)).thenReturn(Optional.of(sensor));
             assertThrows(IllegalArgumentException.class, () -> servico.gerarTokenHardware(12L));
         }
         verify(sensores,never()).save(any(Sensor.class));

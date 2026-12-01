@@ -140,6 +140,7 @@ public class MonitoramentoEventosController {
                                 List.of(s), ultimaPorSensor, horarioConsulta, prazoLeituraMinutos);
                         return s.getCodigoIdentificacao() + ": " + EstadoComunicacaoSensor.rotuloInstalacao(s)
                                 + (s.getStatus() == StatusSensor.INSTALADO ? " · " + estado.getComunicacao() : "")
+                                + (s.getUltimoValorBruto() == null ? "" : " · última amostra bruta: " + s.getUltimoValorBruto())
                                 + " · " + EstadoComunicacaoSensor.integracao(s);
                     }).collect(Collectors.joining("; ")),
                     ultima == null ? null : ultima.getTemperatura(),
