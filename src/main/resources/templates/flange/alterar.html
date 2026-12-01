@@ -56,7 +56,7 @@
                 th:action="@{/flange/salvar}"
                 th:object="${flange}"
                 method="post"
-                enctype="multipart/form-data">
+                enctype="application/x-www-form-urlencoded">
 
             <input
                     type="hidden"
@@ -176,9 +176,11 @@
                             type="file"
                             id="arquivoFoto"
                             name="arquivoFoto"
+                            disabled
                             accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                             th:attr="data-max-bytes=${limiteFotoBytes}"
                             aria-describedby="fotoAjuda fotoAviso">
+                    <noscript><small>Para enviar uma foto, habilite o JavaScript. Os demais dados podem ser salvos normalmente.</small></noscript>
                     <small id="fotoAjuda" class="flange-photo-help">JPEG ou PNG, até 2 MB. A foto é opcional.</small>
                     <small id="fotoAviso" class="flange-photo-message" role="status" aria-live="polite"></small>
                     <button type="button" id="limparFoto" class="flange-photo-clear" hidden>Remover arquivo selecionado</button>
@@ -217,7 +219,7 @@
 </footer>
 
 <script th:src="@{/menu.js}"></script>
-<script th:src="@{/flange-form.js}" defer></script>
+<script th:src="@{/flange-form.js(v=20261201)}" defer></script>
 
 </body>
 </html>

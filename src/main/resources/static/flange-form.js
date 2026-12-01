@@ -143,6 +143,10 @@ function configurarUploadFlange(documento) {
 
     function validar() {
         const arquivo = input.files?.[0];
+        // O formulário começa como envio comum. Só uma foto selecionada ativa multipart.
+        if (input.form) input.form.enctype = arquivo
+            ? "multipart/form-data"
+            : "application/x-www-form-urlencoded";
         const erro = validarFotoFlange(arquivo, limite);
         input.setCustomValidity(erro);
         input.setAttribute("aria-invalid", String(Boolean(erro)));
@@ -163,12 +167,8 @@ function configurarUploadFlange(documento) {
             input.reportValidity();
             return;
         }
-        // Sem nova foto, enviar apenas os campos do formulário. A imagem atual
-        // permanece no servidor; não é necessário passar pelo parser multipart.
-        input.form.enctype = input.files?.length
-            ? "multipart/form-data"
-            : "application/x-www-form-urlencoded";
     });
+    input.disabled = false;
     validar();
 }
 
