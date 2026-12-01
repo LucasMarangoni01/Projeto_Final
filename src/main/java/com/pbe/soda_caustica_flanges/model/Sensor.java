@@ -85,6 +85,34 @@ public class Sensor {
     @Column(name = "token_hardware_gerado_em")
     private LocalDateTime tokenHardwareGeradoEm;
 
+    @Column(name = "ultima_amostra_bancada_em")
+    private LocalDateTime ultimaAmostraBancadaEm;
+    @Column(name = "ultimo_valor_bruto")
+    private Integer ultimoValorBruto;
+    public LocalDateTime getUltimaAmostraBancadaEm() { return ultimaAmostraBancadaEm; }
+    public Integer getUltimoValorBruto() { return ultimoValorBruto; }
+    public void registrarAmostraBancada(int valor, LocalDateTime recebidaEm) {
+        ultimoValorBruto = valor;
+        ultimaAmostraBancadaEm = recebidaEm;
+    }
+    public void limparComunicacaoBancada() {
+        ultimoValorBruto = null;
+        ultimaAmostraBancadaEm = null;
+    }
+    public boolean temFlangeAtiva() {
+        return getFlangesVinculadas().stream().anyMatch(f -> f.isAtivo()
+                && f.getUnidade() != null && f.getUnidade().isAtivo());
+    }
+    // Instalação cadastral, não comprovação de cobertura física.
+    public void ativarCadastro() {
+        if (!isVinculoGerenciavel() || isArquivado() || flange == null)
+            throw new IllegalArgumentException("Sensor sem associação cadastral válida.");
+        if (getStatus() != StatusSensor.CADASTRADO && getStatus() != StatusSensor.INSTALADO)
+            throw new IllegalArgumentException("Sensor indisponível para ativação.");
+        status = StatusSensor.INSTALADO;
+        if (dataInstalacao == null) dataInstalacao = LocalDate.now();
+    }
+
     @Column(name = "criado_em", nullable = false, updatable = false)
     private LocalDateTime criadoEm;
 
@@ -169,9 +197,11 @@ public class Sensor {
     public void adicionarFlange(Flange destino) {
         if (!isVinculoGerenciavel() || isArquivado() || destino == null || destino.getId() == null)
             throw new IllegalArgumentException("Vínculo cadastral indisponível.");
-        if (pertenceA(destino.getId())) return;
-        if (flange == null) alterarVinculo(destino);
-        else flangesAdicionais.add(destino);
+        if (!pertenceA(destino.getId())) {
+            if (flange == null) alterarVinculo(destino);
+            else flangesAdicionais.add(destino);
+        }
+        ativarCadastro();
     }
 
     public void removerFlange(Long flangeId) {
@@ -200,6 +230,7 @@ public class Sensor {
         dataInstalacao = null;
         tokenHardwareHash = null;
         tokenHardwareGeradoEm = null;
+        limparComunicacaoBancada();
     }
 
     public StatusSensor getStatus() {

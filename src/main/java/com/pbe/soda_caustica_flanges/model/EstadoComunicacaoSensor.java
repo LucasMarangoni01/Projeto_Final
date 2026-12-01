@@ -33,24 +33,21 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
     public static String integracao(Sensor sensor) {
         return sensor.getTipo() == TipoSensor.TEMPERATURA_SUPERFICIE
                 ? "Perfil térmico legado"
-                : "Integração física não habilitada";
+                : "Leitura bruta de protótipo; não comprova detecção de vazamento";
     }
 
     /** Rótulo compacto de comunicação; não é uma confirmação de segurança física. */
     public String getComunicacao() {
         return switch (codigo) {
             case "LEITURA_RECENTE" -> "Online";
-            case "AGUARDANDO_DADOS" -> "Aguardando dados";
-            case "INTEGRACAO_PENDENTE" -> "Integração pendente";
-            case "LEITURA_DESATUALIZADA" -> "Offline";
-            case "NAO_INSTALADO" -> "Aguardando instalação";
+            case "AGUARDANDO_DADOS", "INTEGRACAO_PENDENTE", "LEITURA_DESATUALIZADA", "NAO_INSTALADO" -> "Sem comunicação";
             case "SEM_SENSOR" -> "Sem sensor";
             default -> "Não confirmada";
         };
     }
 
     public static String rotuloInstalacao(Sensor sensor) {
-        if (sensor.getStatus() == StatusSensor.CADASTRADO && sensor.getFlange() != null) return "Aguardando instalação";
+        if (sensor.isVinculoGerenciavel() && sensor.getFlange() != null && (sensor.getStatus() == StatusSensor.INSTALADO || sensor.getStatus() == StatusSensor.CADASTRADO)) return "Instalado / Ativo";
         return sensor.getStatus().getDescricao();
     }
 
@@ -74,7 +71,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (instalados.isEmpty()) {
             return new EstadoComunicacaoSensor(
-                    "NAO_INSTALADO", "AGUARDANDO INSTALAÇÃO",
+                    "NAO_INSTALADO", "SEM COMUNICAÇÃO",
                     "Há sensor cadastrado, mas nenhum marcado como instalado. "
                             + "O cadastro não confirma conexão física nem comunicação.",
                     15);
@@ -89,6 +86,13 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         boolean limiteUltrapassado = false;
 
         for (Sensor sensor : instalados) {
+            if (sensor.isVinculoGerenciavel()) {
+                todosAvaliados = false;
+                LocalDateTime amostra = sensor.getUltimaAmostraBancadaEm();
+                if (amostra == null || sensor.getUltimoValorBruto() == null) semPrimeiraLeitura++;
+                else if (amostra.isBefore(limite) || amostra.isAfter(agora.plusMinutes(1))) semAtualizacao++;
+                continue;
+            }
             if (sensor.getTipo() != TipoSensor.TEMPERATURA_SUPERFICIE) {
                 semIntegracao++;
                 continue;
@@ -110,7 +114,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         // aparecer como se nunca tivesse transmitido.
         if (semAtualizacao > 0) {
             return new EstadoComunicacaoSensor(
-                    "LEITURA_DESATUALIZADA", "OFFLINE",
+                    "LEITURA_DESATUALIZADA", "SEM COMUNICAÇÃO",
                     semAtualizacao + " sensor(es) instalado(s) já enviaram leituras, "
                             + "mas não há leitura válida recente dentro da referência de "
                             + prazo + " minutos. Possível interrupção: verifique a comunicação; "
@@ -120,15 +124,15 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (semPrimeiraLeitura > 0) {
             return new EstadoComunicacaoSensor(
-                    "AGUARDANDO_DADOS", "AGUARDANDO DADOS",
+                    "AGUARDANDO_DADOS", "SEM COMUNICAÇÃO",
                     semPrimeiraLeitura + " sensor(es) marcado(s) como instalado(s) "
                             + "ainda não enviaram a primeira leitura. A integração do "
-                            + "hardware pode estar pendente; comunicação não confirmada.",
+                            + "hardware não comprova comunicação.",
                     25);
         }
 
         if (semIntegracao > 0) {
-            return new EstadoComunicacaoSensor("INTEGRACAO_PENDENTE", "INTEGRAÇÃO PENDENTE",
+            return new EstadoComunicacaoSensor("INTEGRACAO_PENDENTE", "SEM COMUNICAÇÃO",
                     semIntegracao + " sensor(es) sem perfil de comunicação habilitado. Instalação cadastrada não comprova transmissão de dados.", 25);
         }
 

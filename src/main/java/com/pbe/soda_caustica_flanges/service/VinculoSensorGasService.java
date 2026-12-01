@@ -127,9 +127,7 @@ public class VinculoSensorGasService {
     @Transactional
     public Flange salvar(Flange dados, String selecao, boolean confirmarInstalacao, String vinculosOriginais) {
         if (dados.getDataEntrada() == null) throw new IllegalArgumentException("Informe a data de entrada.");
-        if (confirmarInstalacao && (selecao == null || selecao.isBlank() || "manter".equals(selecao))) {
-            throw new IllegalArgumentException("Selecione um sensor para registrar a instalação.");
-        }
+        // Confirmação antiga não é necessária para ativar o cadastro.
         if (dados.getUnidade() == null || !dados.getUnidade().isAtivo()) {
             throw new IllegalArgumentException("Selecione uma unidade ativa.");
         }
@@ -176,17 +174,7 @@ public class VinculoSensorGasService {
             }
             if (escolhido != null) {
                 if (!pertence(escolhido, flange.getId())) escolhido.adicionarFlange(flange);
-                if (confirmarInstalacao) {
-                    if (escolhido.getStatus() != StatusSensor.CADASTRADO && escolhido.getStatus() != StatusSensor.INSTALADO) {
-                        throw new IllegalArgumentException("O sensor está indisponível para registro de instalação.");
-                    }
-                    // Registro administrativo de instalação já confirmada pela equipe responsável.
-                    // Não habilita credenciais, comunicação ou detecção física.
-                    if (escolhido.getStatus() != StatusSensor.INSTALADO) {
-                        escolhido.setStatus(StatusSensor.INSTALADO);
-                        escolhido.setDataInstalacao(LocalDate.now());
-                    }
-                }
+                if (escolhido.getStatus() == StatusSensor.CADASTRADO || escolhido.getStatus() == StatusSensor.INSTALADO) escolhido.ativarCadastro();
                 sensores.save(escolhido);
             }
         }

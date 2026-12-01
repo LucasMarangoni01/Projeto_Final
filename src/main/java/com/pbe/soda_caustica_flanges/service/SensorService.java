@@ -84,28 +84,17 @@ public class SensorService {
      */
     @Transactional
     public String gerarTokenHardware(Long sensorId) {
-        Sensor sensor = buscarPorId(sensorId);
+        Sensor sensor = sensorRepository.findParaAlterar(sensorId).orElseThrow(() -> new IllegalArgumentException("Sensor não encontrado."));
 
-        // O contrato de telemetria de gas depende do gas-alvo e do modelo validado.
-        // Nao emitir credencial que possa ser confundida com integracao funcional.
-        if (sensor.isVinculoGerenciavel() || sensor.isArquivado()) {
-            throw new IllegalArgumentException(
-                    "A integração deste sensor ainda não está homologada. "
-                            + "O cadastro descritivo não habilita comunicação física."
-            );
-        }
-
-        if (sensor.getStatus() == StatusSensor.DESATIVADO) {
-            throw new IllegalArgumentException("Não é possível gerar token para sensor desativado.");
-        }
-        if (sensor.getFlange() == null || !sensor.getFlange().isAtivo()) {
-            throw new IllegalArgumentException("A flange vinculada está arquivada ou indisponível.");
+        if (sensor.isArquivado() || sensor.getStatus() != StatusSensor.INSTALADO || !sensor.temFlangeAtiva()) {
+            throw new IllegalArgumentException("Associe o dispositivo a uma flange ativa antes de configurar sua comunicação.");
         }
 
         byte[] segredo = new byte[32];
         new SecureRandom().nextBytes(segredo);
 
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(segredo);
+        sensor.limparComunicacaoBancada();
         sensor.setTokenHardwareHash(hashToken(token));
         sensor.setTokenHardwareGeradoEm(java.time.LocalDateTime.now());
         sensorRepository.save(sensor);
@@ -115,11 +104,10 @@ public class SensorService {
 
     @Transactional(readOnly = true)
     public boolean validarTokenHardware(Sensor sensor, String tokenRecebido) {
-        if (sensor == null || sensor.isArquivado() || sensor.isVinculoGerenciavel() || tokenRecebido == null || tokenRecebido.isBlank()
+        if (sensor == null || sensor.isArquivado() || tokenRecebido == null || tokenRecebido.isBlank()
                 || sensor.getTokenHardwareHash() == null
                 || sensor.getStatus() != StatusSensor.INSTALADO
-                || sensor.getFlange() == null
-                || !sensor.getFlange().isAtivo()) {
+                || !sensor.temFlangeAtiva()) {
             return false;
         }
 

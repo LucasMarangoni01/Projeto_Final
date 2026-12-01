@@ -26,6 +26,13 @@ public class TelemetriaDTO {
     // Pode ser enviado pelo firmware quando a própria lógica local detectar a condição.
     private Boolean vazamentoDetectado;
 
+    private Integer valorBruto;
+    private Long coletadaEmEpochMs;
+    public Integer getValorBruto() { return valorBruto; }
+    public void setValorBruto(Integer valorBruto) { this.valorBruto = valorBruto; }
+    public Long getColetadaEmEpochMs() { return coletadaEmEpochMs; }
+    public void setColetadaEmEpochMs(Long coletadaEmEpochMs) { this.coletadaEmEpochMs = coletadaEmEpochMs; }
+
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
 

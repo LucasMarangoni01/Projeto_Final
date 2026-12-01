@@ -23,6 +23,10 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
     @EntityGraph(attributePaths = {"flange", "flange.unidade", "flangesAdicionais"})
     Optional<Sensor> findByCodigoIdentificacaoIgnoreCase(String codigoIdentificacao);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT s FROM Sensor s WHERE LOWER(s.codigoIdentificacao) = LOWER(:codigo)")
+    Optional<Sensor> findCodigoParaAlterar(@org.springframework.data.repository.query.Param("codigo") String codigo);
+
     boolean existsByCodigoIdentificacaoIgnoreCase(String codigoIdentificacao);
 
     boolean existsByCodigoIdentificacaoIgnoreCaseAndIdNot(

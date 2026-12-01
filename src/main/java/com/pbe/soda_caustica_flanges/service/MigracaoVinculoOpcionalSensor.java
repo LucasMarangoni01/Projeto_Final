@@ -38,5 +38,12 @@ public class MigracaoVinculoOpcionalSensor implements ApplicationRunner {
             if (!tipo.matches("enum\\('[A-Z_]+'(?:,'[A-Z_]+')*\\)")) throw new IllegalStateException("Tipo legado inesperado; revise a migração do inventário.");
             jdbc.execute("ALTER TABLE sensor_monitoramento MODIFY COLUMN tipo " + tipo.substring(0, tipo.length() - 1) + ",'INVENTARIO_GENERICO') NOT NULL");
         }
+        // Ativação cadastral dos vínculos existentes. Não cria leituras.
+        jdbc.update("""
+                UPDATE sensor_monitoramento
+                SET status = 'INSTALADO', data_instalacao = COALESCE(data_instalacao, CURRENT_DATE)
+                WHERE tipo IN ('DETECCAO_GAS','INVENTARIO_GENERICO')
+                  AND flange_id IS NOT NULL AND arquivado_em IS NULL AND status = 'CADASTRADO'
+                """);
     }
 }

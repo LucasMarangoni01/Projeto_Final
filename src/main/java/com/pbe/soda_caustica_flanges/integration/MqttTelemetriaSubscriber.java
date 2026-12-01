@@ -2,6 +2,7 @@ package com.pbe.soda_caustica_flanges.integration;
 
 import com.pbe.soda_caustica_flanges.model.TelemetriaDTO;
 import com.pbe.soda_caustica_flanges.service.TelemetriaService;
+import com.pbe.soda_caustica_flanges.service.TelemetriaBancadaService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
@@ -31,6 +32,7 @@ public class MqttTelemetriaSubscriber implements MqttCallbackExtended {
     private static final String PREFIXO_TOPICO = "monitoramento/flanges";
 
     private final TelemetriaService telemetriaService;
+    private final TelemetriaBancadaService bancada;
     private final JsonMapper jsonMapper;
     private final Environment environment;
 
@@ -45,6 +47,7 @@ public class MqttTelemetriaSubscriber implements MqttCallbackExtended {
 
     public MqttTelemetriaSubscriber(
             TelemetriaService telemetriaService,
+            TelemetriaBancadaService bancada,
             JsonMapper jsonMapper,
             Environment environment,
             @Value("${app.mqtt.broker-url}") String brokerUrl,
@@ -54,6 +57,7 @@ public class MqttTelemetriaSubscriber implements MqttCallbackExtended {
             @Value("${app.mqtt.topic-filter}") String topicFilter,
             @Value("${app.mqtt.qos:1}") int qos) {
         this.telemetriaService = telemetriaService;
+        this.bancada = bancada;
         this.jsonMapper = jsonMapper;
         this.environment = environment;
         this.brokerUrl = brokerUrl;
@@ -167,6 +171,11 @@ public class MqttTelemetriaSubscriber implements MqttCallbackExtended {
         try {
             String json = new String(message.getPayload(), StandardCharsets.UTF_8);
             TelemetriaDTO dados = jsonMapper.readValue(json, TelemetriaDTO.class);
+            if (dados.getValorBruto() != null || dados.getColetadaEmEpochMs() != null) {
+                if (message.isRetained()) return;
+                bancada.receber(codigoSensor, dados);
+                return;
+            }
 
             TelemetriaService.ResultadoTelemetria resultado =
                     telemetriaService.processar(codigoSensor, dados);
