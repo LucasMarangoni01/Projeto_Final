@@ -74,9 +74,12 @@ class HomeControllerTest {
         LeituraSensor leitura = new LeituraSensor();
         leitura.setFlange(flange);
         leitura.setTemperatura(29.5);
+        leitura.setOrigem("MQTT");
+        LeituraSensor simulada = new LeituraSensor();
+        simulada.setOrigem("SIMULACAO");
         leitura.setRecebidaEm(LocalDateTime.of(2026, 11, 17, 10, 29));
         when(leituras.findTop10ByFlange_IdInOrderByRecebidaEmDesc(List.of(13L)))
-                .thenReturn(List.of(leitura));
+                .thenReturn(List.of(leitura, simulada));
         when(incidentes.findByFlange_Unidade_IdAndDataHoraIsNotNullAndNormalizadoEmIsNullOrderByDataHoraDesc(8L))
                 .thenReturn(List.of());
 
