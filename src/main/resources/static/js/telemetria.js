@@ -6,14 +6,47 @@ document.addEventListener('DOMContentLoaded',()=>{
     const labels={CONECTADO:'Conectado',AGUARDANDO_DADOS:'Aguardando dados',SEM_COMUNICACAO:'Sem comunicação',FAIXA_ATENCAO:'Faixa demonstrativa de atenção',FAIXA_ELEVADA:'Faixa demonstrativa elevada',FAIXA_ABAIXO_DO_LIMITE:'Retorno abaixo do limite demonstrativo',COMUNICACAO_INICIADA:'Comunicação iniciada',COMUNICACAO_INTERROMPIDA:'Comunicação interrompida',COMUNICACAO_RESTABELECIDA:'Comunicação restabelecida',ATENCAO:'Faixa de atenção',ELEVADA:'Faixa elevada',ABAIXO_DO_LIMITE:'Abaixo do limite demonstrativo',NAO_CONFIGURADO:'Faixas não configuradas'};
     const date=v=>v?new Date(v).toLocaleString('pt-BR'):'—';
     const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
-    let selected=null,busy=false,sound=false,ctx=null,lastEvent=null;
+    let selected=null,busy=false,sound=false,ctx=null,active=[],muted=new Set(),previous=new Set(),audioNodes=[];
     const select=get('select');
-    select?.addEventListener('change',()=>{selected=select.value||null;lastEvent=null;refresh();});
+    select?.addEventListener('change',()=>{selected=select.value||null;refresh();});
+    function stopAudio(){for(const o of audioNodes){try{o.stop();}catch(_){}}audioNodes=[];}
+    function pending(){return active.filter(a=>['ATENCAO','CRITICO'].includes(a.gravidade)&&!muted.has(a.chave));}
+    function audioStatus(){
+        const eligible=active.filter(a=>['ATENCAO','CRITICO'].includes(a.gravidade));
+        if(get('mute'))get('mute').disabled=!sound||!pending().length;
+        if(get('audio-status'))get('audio-status').textContent=!sound?'Som desativado':!eligible.length?'Som ativado · sem alerta ADC ativo':!pending().length?'Silenciado · alertas visuais continuam ativos':'Som ativado · alerta ADC ativo';
+    }
     get('sound')?.addEventListener('click',async()=>{
-        sound=!sound;const btn=get('sound');btn.setAttribute('aria-pressed',String(sound));btn.textContent='Aviso de leitura: '+(sound?'ligado':'desligado');
-        if(sound){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();}catch(_){sound=false;btn.setAttribute('aria-pressed','false');btn.textContent='Som indisponível';}}
+        const btn=get('sound');
+        try{if(!sound){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();sound=ctx.state==='running';}else{sound=false;stopAudio();}}
+        catch(_){sound=false;}
+        btn.setAttribute('aria-pressed',String(sound));btn.textContent=sound?'Desativar avisos sonoros':'Ativar avisos sonoros';audioStatus();chime();
     });
-    function chime(){if(!sound||!ctx||ctx.state!=='running')return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=660;g.gain.setValueAtTime(.035,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.22);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.24);}
+    get('mute')?.addEventListener('click',()=>{active.forEach(a=>muted.add(a.chave));stopAudio();audioStatus();});
+    function chime(){
+        const item=pending()[0];if(!sound||!ctx||ctx.state!=='running'||!item||document.hidden)return;
+        stopAudio();const freqs=item.gravidade==='CRITICO'?[660,880]:[440];
+        freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),start=ctx.currentTime+i*.28;
+            o.frequency.value=f;g.gain.setValueAtTime(.025,start);g.gain.exponentialRampToValueAtTime(.001,start+.20);
+            o.connect(g);g.connect(ctx.destination);o.onended=()=>{o.disconnect();g.disconnect();};o.start(start);o.stop(start+.22);audioNodes.push(o);});
+    }
+    function renderAlerts(alerts){
+        const list=Array.isArray(alerts)?alerts:[];
+        const host=get('alerts');if(!host)return;
+        host.replaceChildren(...list.map(a=>{
+            const row=el('article',null,'fg-t-alert');row.dataset.gravidade=a.gravidade;row.dataset.ativo=String(a.situacao==='ATIVO');
+            row.append(el('strong',a.codigo+' · '+({CRITICO:'ADC crítico',ATENCAO:'ADC atenção',SEM_COMUNICACAO:'Sem comunicação',INFORMATIVO:'Informativo'}[a.gravidade]||a.gravidade)),
+                el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
+                el('span','Área: '+a.flanges.map(f=>f.nome).join(', ')),
+                el('span',(a.gravidade==='SEM_COMUNICACAO'?'Último ADC: ':'ADC: ')+(a.valor??'—')+' · '+date(a.horario)),
+                el('p',a.descricao));return row;
+        }));
+        if(!list.length)host.append(el('p','Nenhum alerta ADC registrado.','fg-t-caption'));
+        active=list.filter(a=>a.situacao==='ATIVO');const keys=new Set(active.map(a=>a.chave));
+        muted=new Set([...muted].filter(k=>keys.has(k)));
+        const changed=active.some(a=>!previous.has(a.chave));previous=keys;
+        if(!pending().length)stopAudio();audioStatus();if(changed)chime();
+    }
     function chart(samples){
         const svg=get('chart');if(!svg)return;
         const ns='http://www.w3.org/2000/svg',node=(tag,attrs,txt)=>{const e=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);if(txt)e.textContent=txt;return e;};
@@ -36,27 +69,25 @@ document.addEventListener('DOMContentLoaded',()=>{
         get('kpis').replaceChildren(...counts.map(([name,n])=>{const v=el('div');v.append(el('strong',n),el('span',name,'fg-t-caption'));return v;}));
         const old=select.value;select.replaceChildren(...d.sensores.map(s=>{const o=el('option',s.codigo+' · '+s.nome);o.value=s.id;return o;}));
         if(d.selecionado!=null){select.value=String(d.selecionado);selected=select.value;}else selected=null;
-        if(old&&old!==select.value)lastEvent=null;
+        
         const device=d.sensores.find(s=>String(s.id)===select.value);
         get('reading').textContent=device?labels[device.comunicacao]+' · Última leitura ADC: '+(device.leitura??'—')+' · '+date(device.ultimaComunicacao):'Nenhum sensor vinculado disponível';
         chart(d.historico);
-        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')));return row;}));
+        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')));return row;}));
         get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));return row;}));
         if(!d.eventos.length)get('events').append(el('p','Nenhum evento registrado nesta sessão.','fg-t-caption'));
-        const newest=d.eventos[0]?.id??null;
-        if(lastEvent!==null&&newest!==lastEvent&&d.eventos.some(e=>e.id>lastEvent&&['FAIXA_ATENCAO','FAIXA_ELEVADA'].includes(e.tipo)))chime();
-        lastEvent=newest;
+        renderAlerts(d.alertas);
     }
     async function refresh(){
         if(busy||document.hidden)return;busy=true;
         try{
             const url='/api/monitoramento/telemetria'+(selected?'?sensor='+encodeURIComponent(selected):'');
             const r=await fetch(url,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
-            if(r.status===404&&selected){selected=null;lastEvent=null;return;}
+            if(r.status===404&&selected){selected=null;return;}
             if(!r.ok)throw Error('consulta');
             render(await r.json());
-        }catch(_){if(panel)get('status').textContent='Consulta indisponível; dados anteriores podem estar desatualizados.';targets.forEach(t=>t.textContent='Consulta de telemetria indisponível');}
+        }catch(_){active=[];stopAudio();audioStatus();if(panel)get('status').textContent='Consulta indisponível; dados anteriores podem estar desatualizados.';targets.forEach(t=>t.textContent='Consulta de telemetria indisponível');}
         finally{busy=false;}
     }
-    refresh();setInterval(refresh,3000);document.addEventListener('visibilitychange',refresh);
+    refresh();setInterval(refresh,3000);setInterval(chime,2400);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAudio();else refresh();});window.addEventListener('pagehide',stopAudio);
 });

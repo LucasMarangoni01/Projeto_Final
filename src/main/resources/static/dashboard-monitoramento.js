@@ -2,11 +2,11 @@
 (function () {
     'use strict';
 
-    const CRITICOS = new Set(['VAZAMENTO', 'SUSPEITA', 'DANIFICADA', 'CRITICO']);
+    const CRITICOS = new Set(['VAZAMENTO', 'SUSPEITA', 'DANIFICADA', 'CRITICO', 'ADC_CRITICO']);
     const PROBLEMAS = new Set(['VAZAMENTO', 'SUSPEITA', 'DANIFICADA', 'CRITICO',
-        'FALHA_SENSOR', 'LEITURA_DESATUALIZADA', 'ATENCAO']);
+        'FALHA_SENSOR', 'LEITURA_DESATUALIZADA', 'ATENCAO', 'ADC_ATENCAO', 'ADC_CRITICO']);
     const CODIGOS = new Set([...PROBLEMAS, 'NORMAL', 'MANUTENCAO',
-        'SEM_SENSOR', 'NAO_INSTALADO', 'AGUARDANDO_DADOS',
+        'ADC_NORMAL', 'SEM_SENSOR', 'NAO_INSTALADO', 'AGUARDANDO_DADOS',
         'LEITURA_DESATUALIZADA', 'LEITURA_RECENTE', 'INTEGRACAO_PENDENTE']);
 
     // Logica pura usada tambem nos testes automatizados (Node.js).
@@ -75,7 +75,7 @@
             if (!central) return atual;
             return atual && atual.prioridade >= central.prioridade && (atual.alertaAtivo || atual.prioridade >= 75) ? atual : central;
         }
-        return atual || {codigo:'NORMAL', rotulo:'NORMAL',
+        return atual || {codigo:'AGUARDANDO_DADOS', rotulo:'ESTADO INDISPONÍVEL',
             mensagem:'Status não disponível', prioridade:0, alertaAtivo:false};
     }
     document.addEventListener('flangeguard:alarmes-atualizados', function (event) {
@@ -115,7 +115,7 @@
         if (pill) pill.textContent = estado.rotulo;
         const mensagem = card.querySelector('.fc-condition-message');
         if (mensagem) mensagem.textContent = estado.mensagem;
-        card.dataset.alarmActive = String(Boolean(real.get(id)?.alertaAtivo || idsReaisCentral.has(id)));
+        card.dataset.alarmActive = String(Boolean(estado.alertaAtivo));
         group.dataset.alarmActive = card.dataset.alarmActive;
     }
     function ordenarLista() {
@@ -300,7 +300,7 @@
                         ? 'Última leitura válida: ' + new Date(item.ultimaLeituraEm).toLocaleString('pt-BR') : 'Nenhuma leitura válida';
                 }
                 const totais = {
-                    dashboardNormais: dados.estadosFlanges.filter(e=>e.codigo==='NORMAL').length,
+                    dashboardNormais: dados.estadosFlanges.filter(e=>['NORMAL','ADC_NORMAL'].includes(e.codigo)).length,
                     dashboardSensoresTotal: Number(dados.totalSensores) || 0,
                     dashboardSensoresInstalados: Number(dados.totalSensoresInstalados) || 0,
                     dashboardFlangesSemSensor: dados.inventario.filter(i=>Number(i.total)===0).length
@@ -324,7 +324,7 @@
     }
     renderizar();
     consultarEstados();
-    window.setInterval(consultarEstados,7000);
+    window.setInterval(consultarEstados,3000);
     document.addEventListener('visibilitychange',function () {
         if (!document.hidden) consultarEstados();
     });

@@ -38,7 +38,7 @@ public class EstadoTelemetriaService {
         s.setTelemetriaEstado("CONECTADO");
         String antiga=s.getTelemetriaFaixa();
         String nova=faixa("CONECTADO".equals(anterior)?antiga:null,s.getTelemetriaLimiteAviso(),s.getTelemetriaLimiteElevado(),valor);
-        if(!Objects.equals(antiga,nova) && !"NAO_CONFIGURADO".equals(nova)
+        if((!Objects.equals(antiga,nova) || (!"CONECTADO".equals(anterior) && ("ATENCAO".equals(nova)||"ELEVADA".equals(nova)))) && !"NAO_CONFIGURADO".equals(nova)
                 && (!"ABAIXO_DO_LIMITE".equals(nova)||"ATENCAO".equals(antiga)||"ELEVADA".equals(antiga)))
             registrarEvento(s,"FAIXA_"+nova,agora,valor);
         s.setTelemetriaFaixa(nova);

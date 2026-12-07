@@ -66,3 +66,6 @@ A ponte PowerShell tenta reabrir a mesma COM a cada 3 s quando indisponível; Ct
 ## Operação somente com dados registrados
 
 A simulação visual e os testes de emergência administrativos foram removidos da interface e suas rotas de escrita foram bloqueadas. O histórico antigo de exercícios permanece isolado no banco para auditoria, sem consulta pela central operacional. As faixas ADC continuam classificações acadêmicas de leituras físicas, não emergências industriais. Os testes automatizados continuam disponíveis para validar o código.
+
+## Estados ADC na interface
+As faixas configuradas por sensor alimentam os estados ADC_NORMAL, ADC_ATENCAO e ADC_CRITICO do mapa e os alertas de leitura. Sem limites, o estado é não avaliado. Não há valor de limite criado automaticamente. O painel consulta a cada três segundos; os avisos sonoros de leitura dependem de ativação no navegador e o silenciamento vale apenas para eventos ativos. Uma nova transição recebe outra chave. A ausência de comunicação é cinza e não encerra automaticamente uma condição ambiental. O CSV de alertas recentes utiliza a mesma consulta autenticada e mostra áreas atualmente associadas. O buzzer do Arduino é independente do navegador: conferir a correspondência entre limites do firmware e limites configurados no cadastro, com o instrutor; valores ADC não são ppm nem critérios industriais.

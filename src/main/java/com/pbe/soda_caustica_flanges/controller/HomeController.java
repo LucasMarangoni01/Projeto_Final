@@ -106,7 +106,8 @@ public class HomeController {
 
         List<LeituraSensor> leiturasRecentes = idsFlanges.isEmpty()
                 ? List.of()
-                : leituraSensorRepository.findTop10ByFlange_IdInOrderByRecebidaEmDesc(idsFlanges);
+                : leituraSensorRepository.findTop10ByFlange_IdInOrderByRecebidaEmDesc(idsFlanges).stream()
+                    .filter(l -> "MQTT".equals(l.getOrigem())).toList();
 
         Map<Long, LeituraSensor> ultimaLeituraPorSensor = new HashMap<>();
         Map<Long, LeituraSensor> ultimaLeituraPorFlange = new HashMap<>();
@@ -213,7 +214,7 @@ public class HomeController {
             ));
         }
 
-        long totalNormais = flanges.stream().filter(f -> "NORMAL".equals(f.estadoVisual().codigo())).count();
+        long totalNormais = flanges.stream().filter(f -> ("NORMAL".equals(f.estadoVisual().codigo()) || "ADC_NORMAL".equals(f.estadoVisual().codigo()))).count();
         long totalAtencao = contarStatus(flanges, StatusFlange.ATENCAO);
         long totalCriticas = contarStatus(flanges, StatusFlange.CRITICO);
         long totalManutencao = contarStatus(flanges, StatusFlange.MANUTENCAO);

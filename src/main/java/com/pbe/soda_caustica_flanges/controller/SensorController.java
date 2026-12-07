@@ -124,12 +124,12 @@ public class SensorController {
                     : EstadoComunicacaoSensor.avaliar(List.of(s), ultimas, agora, prazo).getComunicacao();
             resultado.put(s.getId(), new EstadoSensor(EstadoComunicacaoSensor.rotuloInstalacao(s), comunicacao,
                     s.getUltimoValorBruto(), s.getUltimaAmostraBancadaEm() == null ? null : s.getUltimaAmostraBancadaEm().toString(),
-                    s.getFlangesVinculadas().size()));
+                    s.getFlangesVinculadas().size(),"Online".equals(comunicacao)?s.getTelemetriaFaixa():null));
         }
         return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(resultado);
     }
 
-    public record EstadoSensor(String instalacao, String comunicacao, Integer valorBruto, String ultimaAmostra, int flanges) {}
+    public record EstadoSensor(String instalacao, String comunicacao, Integer valorBruto, String ultimaAmostra, int flanges, String faixa) {}
 
     private void prepararPagina(
             Model model,

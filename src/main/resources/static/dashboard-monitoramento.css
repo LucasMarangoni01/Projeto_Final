@@ -783,3 +783,22 @@ html[data-theme="light"] .dash .dashboard-flange-card[data-visual-state="LEITURA
 .dash .dashboard-flange-card[data-visual-state="INTEGRACAO_PENDENTE"] .fc-pill {background:#344660!important;color:#e0e7f1!important;border:1px solid #8293ab!important;white-space:normal;max-width:125px;}
 html[data-theme="light"] .dash .dashboard-flange-card[data-visual-state="INTEGRACAO_PENDENTE"] .fc-pill {background:#e1e7ef!important;color:#405673!important;}
 html[data-theme="light"] .dash .plant-flange[data-visual-state="INTEGRACAO_PENDENTE"] .plant-node-status {fill:#536a83!important;}
+
+/* ADC ambiental: cores próprias, não representam vazamento confirmado. */
+.dash [data-visual-state="ADC_NORMAL"] .plant-status-ring{fill:#16a34a!important;stroke:#86efac!important}
+.dash [data-visual-state="ADC_ATENCAO"] .plant-status-ring{fill:#eab308!important;stroke:#fde68a!important}
+.dash [data-visual-state="ADC_CRITICO"] .plant-status-ring{fill:#dc2626!important;stroke:#fca5a5!important;animation:fg-adc-pulse 2s ease-in-out infinite}
+.dash [data-visual-state="ADC_NORMAL"] .fc-dot{background:#16a34a!important}
+.dash [data-visual-state="ADC_ATENCAO"] .fc-dot{background:#eab308!important}
+.dash [data-visual-state="ADC_CRITICO"] .fc-dot{background:#dc2626!important;animation:fg-adc-pulse 2s ease-in-out infinite}
+.dash [data-visual-state="ADC_NORMAL"] .fc-pill{background:#14532d!important;color:#dcfce7!important}
+.dash [data-visual-state="ADC_ATENCAO"] .fc-pill{background:#713f12!important;color:#fef3c7!important}
+.dash [data-visual-state="ADC_CRITICO"] .fc-pill{background:#991b1b!important;color:#fee2e2!important}
+.dash [data-visual-state="ADC_ATENCAO"].dashboard-flange-card{border-color:#eab308!important}
+.dash [data-visual-state="ADC_CRITICO"].dashboard-flange-card{border-color:#ef4444!important;animation:fg-adc-pulse 2s ease-in-out infinite}
+.dash [data-visual-state="LEITURA_DESATUALIZADA"] .plant-status-ring{fill:#64748b!important;stroke:#cbd5e1!important}
+.dash [data-visual-state="LEITURA_DESATUALIZADA"] .fc-dot{background:#64748b!important}
+.dash [data-visual-state="LEITURA_DESATUALIZADA"] .fc-pill{background:#475569!important;color:#f1f5f9!important}
+html[data-theme="light"] .dash [data-visual-state="ADC_ATENCAO"] .plant-node-status{fill:#854d0e!important}
+html[data-theme="light"] .dash [data-visual-state="ADC_CRITICO"] .plant-node-status{fill:#991b1b!important}
+@media(prefers-reduced-motion:reduce){.dash [data-visual-state="ADC_CRITICO"]{animation:none!important}.dash [data-visual-state="ADC_CRITICO"] *{animation:none!important}}

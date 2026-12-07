@@ -85,13 +85,21 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         int semIntegracao = 0;
         boolean todosAvaliados = instalados.size() == sensores.size();
         boolean limiteUltrapassado = false;
+        int gravidadeAdc = 0;
+        boolean temAdc = false;
 
         for (Sensor sensor : instalados) {
             if (sensor.isVinculoGerenciavel()) {
-                todosAvaliados = false;
+                temAdc = true;
                 LocalDateTime amostra = sensor.getUltimaAmostraBancadaEm();
                 if (amostra == null || sensor.getUltimoValorBruto() == null) semPrimeiraLeitura++;
                 else if (amostra.isBefore(agora.minusSeconds(60)) || amostra.isAfter(agora.plusSeconds(5))) semAtualizacao++;
+                else {
+                    String faixa = sensor.getTelemetriaFaixa();
+                    if ("ELEVADA".equals(faixa)) gravidadeAdc = 2;
+                    else if ("ATENCAO".equals(faixa)) gravidadeAdc = Math.max(gravidadeAdc, 1);
+                    else if (!"ABAIXO_DO_LIMITE".equals(faixa)) todosAvaliados = false;
+                }
                 continue;
             }
             if (sensor.getTipo() != TipoSensor.TEMPERATURA_SUPERFICIE) {
@@ -111,6 +119,13 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
             }
         }
 
+        // Um alerta ADC recente de outro sensor da mesma área não é ocultado
+        // por uma falha de comunicação. O inventário informa cada comunicação.
+        if (gravidadeAdc > 0) {
+            return new EstadoComunicacaoSensor("LEITURA_RECENTE", "ONLINE",
+                    "Faixa ADC observada na área vinculada; não identifica vazamento ou flange de origem.",
+                    gravidadeAdc == 2 ? 70 : 45, gravidadeAdc == 2 ? "ADC_CRITICO" : "ADC_ATENCAO");
+        }
         // Precedência: um dispositivo com histórico desatualizado não deve
         // aparecer como se nunca tivesse transmitido.
         if (semAtualizacao > 0) {
@@ -139,6 +154,6 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         return new EstadoComunicacaoSensor(
                 "LEITURA_RECENTE", "ONLINE",
                 "Há leitura válida recente; isso não confirma segurança operacional.",
-                0, limiteUltrapassado ? "Alerta" : todosAvaliados ? "Normal" : "Não avaliado");
+                0, limiteUltrapassado ? "Alerta" : todosAvaliados ? (temAdc ? "ADC_NORMAL" : "Normal") : "Não avaliado");
     }
 }

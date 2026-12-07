@@ -48,6 +48,14 @@ public record EstadoVisualFlangeDTO(
             return estado(flange, "CRITICO", "ESTADO CRÍTICO",
                     "Status crítico cadastrado; motivo não confirmado no monitoramento.", 85, false);
         }
+        if ("ADC_CRITICO".equals(disponibilidade.monitoramento()))
+            return estado(flange, "ADC_CRITICO", "ADC CRÍTICO",
+                    "Leitura ambiental acima da faixa crítica configurada na área vinculada; não confirma vazamento.",70,true);
+        if ("ADC_ATENCAO".equals(disponibilidade.monitoramento()))
+            return estado(flange, "ADC_ATENCAO", "ADC ATENÇÃO",
+                    "Leitura ambiental na faixa de atenção configurada na área vinculada; não confirma vazamento.",45,true);
+        if ("LEITURA_DESATUALIZADA".equals(disponibilidade.codigo()))
+            return estado(flange, disponibilidade.codigo(), disponibilidade.rotulo(),disponibilidade.mensagem(),disponibilidade.prioridade(),false);
         if (status == StatusFlange.ATENCAO) {
             return estado(flange, "ATENCAO", "ATENÇÃO",
                     "Status de atenção registrado para esta flange.", 40, false);
@@ -60,6 +68,8 @@ public record EstadoVisualFlangeDTO(
             return estado(flange, disponibilidade.codigo(), disponibilidade.rotulo(),
                     disponibilidade.mensagem(), disponibilidade.prioridade(), false);
         }
+        if ("ADC_NORMAL".equals(disponibilidade.monitoramento()))
+            return estado(flange,"ADC_NORMAL","ADC NORMAL","Leitura ADC recente dentro da faixa configurada; não comprova segurança.",0,false);
         if ("Alerta".equals(disponibilidade.monitoramento())) {
             return estado(flange, "ATENCAO", "ALERTA DE LEITURA",
                     "Leitura térmica recente atingiu o limite cadastrado; consulte as ocorrências registradas.", 40, false);

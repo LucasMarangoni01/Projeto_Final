@@ -49,11 +49,54 @@ public class PainelTelemetriaService {
             for(EventoTelemetria e:eventos.findTop20BySensor_IdAndOcorridoEmGreaterThanEqualOrderByIdDesc(escolhido.getId(),inicio))
                 recentes.add(new Evento(e.getId(),e.getTipo(),e.getOcorridoEm().toString(),e.getValorBruto()));
         }
+        List<Alerta> alertas=new ArrayList<>();
+        for(Sensor s:dispositivos){
+            Dispositivo d=dados.stream().filter(x->x.id().equals(s.getId())).findFirst().orElseThrow();
+            if(s.getTokenHardwareGeradoEm()==null)continue;
+            LocalDateTime inicio=s.getTokenHardwareGeradoEm();
+            if(s.getVinculadoEm()!=null&&s.getVinculadoEm().isAfter(inicio))inicio=s.getVinculadoEm();
+            List<EventoTelemetria> transicoes=eventos.findTop20BySensor_IdAndOcorridoEmGreaterThanEqualOrderByIdDesc(s.getId(),inicio);
+            String faixa=d.faixa();
+            String atual="SEM_COMUNICACAO".equals(d.comunicacao())?"COMUNICACAO_INTERROMPIDA":
+                "ATENCAO".equals(faixa)?"FAIXA_ATENCAO":"ELEVADA".equals(faixa)?"FAIXA_ELEVADA":null;
+            EventoTelemetria ultimo=transicoes.stream().filter(e->e.getTipo().equals(atual)).findFirst().orElse(null);
+            if(atual!=null){
+                String chave=ultimo==null?"sensor:"+s.getId()+":"+atual:"evento:"+ultimo.getId();
+                alertas.add(new Alerta(chave,d.codigo(),d.flanges(),gravidade(atual),"ATIVO",d.leitura(),
+                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)));
+            }
+            for(EventoTelemetria e:transicoes){
+                String tipo=e.getTipo();
+                if(!tipo.startsWith("FAIXA_")&&!tipo.equals("COMUNICACAO_INTERROMPIDA")&&!tipo.equals("COMUNICACAO_RESTABELECIDA"))continue;
+                if(atual!=null&&ultimo!=null&&Objects.equals(ultimo.getId(),e.getId()))continue;
+                String situacao;
+                if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")||tipo.equals("COMUNICACAO_RESTABELECIDA"))situacao="RESOLUCAO_REGISTRADA";
+                else if(tipo.startsWith("FAIXA_")&&"SEM_COMUNICACAO".equals(d.comunicacao()))situacao="HISTORICO_SEM_CONFIRMACAO";
+                else situacao="HISTORICO";
+                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)));
+            }
+        }
+        alertas.sort(Comparator.comparing((Alerta a)->!"ATIVO".equals(a.situacao()))
+            .thenComparing(a->"CRITICO".equals(a.gravidade())?0:"ATENCAO".equals(a.gravidade())?1:2)
+            .thenComparing(Alerta::horario,Comparator.nullsLast(Comparator.reverseOrder())));
         Set<Long> monitoradas=dados.stream().flatMap(d->d.flanges().stream()).map(Vinculo::id).collect(Collectors.toSet());
         Set<Long> comSensor=associados.stream().filter(s->!s.isArquivado()).flatMap(s->s.getFlangesVinculadas().stream()).map(Flange::getId).filter(ids::contains).collect(Collectors.toSet());
         return new PainelTelemetriaDTO(dados,(int)dados.stream().filter(d->d.comunicacao().equals("CONECTADO")).count(),
                 (int)dados.stream().filter(d->d.comunicacao().equals("AGUARDANDO_DADOS")).count(),
                 (int)dados.stream().filter(d->d.comunicacao().equals("SEM_COMUNICACAO")).count(),monitoradas.size(),ids.size()-comSensor.size(),
-                historico,recentes,escolhido==null?null:escolhido.getId());
+                historico,recentes,escolhido==null?null:escolhido.getId(),alertas);
+    }
+    private static String gravidade(String tipo){
+        return switch(tipo){case "FAIXA_ELEVADA"->"CRITICO";case "FAIXA_ATENCAO"->"ATENCAO";case "COMUNICACAO_INTERROMPIDA"->"SEM_COMUNICACAO";default->"INFORMATIVO";};
+    }
+    private static String descricao(String tipo){
+        return switch(tipo){
+            case "FAIXA_ELEVADA" -> "Leitura ADC na faixa crítica configurada da área; não comprova vazamento.";
+            case "FAIXA_ATENCAO" -> "Leitura ADC na faixa de atenção configurada da área.";
+            case "FAIXA_ABAIXO_DO_LIMITE" -> "Leitura voltou abaixo do limite configurado.";
+            case "COMUNICACAO_INTERROMPIDA" -> "Sem novas amostras dentro do prazo; última leitura não representa condição atual.";
+            case "COMUNICACAO_RESTABELECIDA" -> "Recebimento de amostras restabelecido.";
+            default -> "Evento de telemetria registrado.";
+        };
     }
 }

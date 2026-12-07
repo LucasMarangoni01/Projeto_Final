@@ -35,7 +35,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (comunicacao) { comunicacao.textContent = estado.comunicacao; comunicacao.classList.add("fg-t-state"); comunicacao.dataset.state = estado.comunicacao === "Online" ? "CONECTADO" : estado.comunicacao === "Aguardando dados" ? "AGUARDANDO_DADOS" : estado.comunicacao === "Sem comunicação" ? "SEM_COMUNICACAO" : ""; }
                 if (instalacao) instalacao.textContent = estado.instalacao;
                 if (amostra) amostra.textContent = estado.valorBruto == null ? "" :
-                    "Última amostra bruta: " + estado.valorBruto + " · " + new Date(estado.ultimaAmostra).toLocaleString("pt-BR");
+                    "Última amostra bruta: " + estado.valorBruto + " · " + new Date(estado.ultimaAmostra).toLocaleString("pt-BR") + (estado.faixa ? " · " + ({ATENCAO:"ADC atenção",ELEVADA:"ADC crítico",ABAIXO_DO_LIMITE:"ADC normal",NAO_CONFIGURADO:"Sem limites"}[estado.faixa] || "") : "");
+                if(amostra) amostra.dataset.faixa=estado.faixa||"";
             }
         } catch (_) {
             for (const linha of linhas) {

@@ -5,6 +5,13 @@
     <span class="fg-t-status" data-t-status role="status">Consultando dados...</span></div>
     <p class="fg-t-caption">Leituras ADC brutas do dispositivo físico (0–1023), não ppm. Não confirmam vazamento de soda cáustica nem segurança operacional. Sensores compartilhados indicam a área monitorada, não a origem.</p>
     <div class="fg-t-kpis" data-t-kpis></div>
+    <div class="fg-t-box fg-t-alerts"><div class="fg-t-head"><h3>Últimos alertas de leitura ADC</h3>
+        <div><button class="fg-t-button" type="button" data-t-sound aria-pressed="false">Ativar avisos sonoros</button>
+        <button class="fg-t-button" type="button" data-t-mute disabled>Silenciar atuais</button></div></div>
+        <p data-t-audio-status class="fg-t-caption" role="status">Som desativado</p>
+        <div class="fg-t-list" data-t-alerts></div>
+        <p class="fg-t-caption">Áreas associadas atualmente; a leitura não localiza a origem. Histórico não implica condição atual.</p>
+    </div>
     <div class="fg-t-grid">
         <div class="fg-t-box"><h3>Histórico de leituras</h3>
             <label>Sensor <select class="fg-t-select" data-t-select aria-label="Sensor para consultar"></select></label>
@@ -12,7 +19,7 @@
             <svg class="fg-t-chart" data-t-chart viewBox="0 0 640 180" role="img" aria-label="Histórico ADC"></svg>
             <p class="fg-t-caption">Até 120 amostras recebidas · escala ADC fixa 0–1023.</p>
         </div>
-        <div class="fg-t-box"><div class="fg-t-head"><h3>Eventos de telemetria</h3><button class="fg-t-button" type="button" data-t-sound aria-pressed="false">Aviso de leitura: desligado</button></div><div class="fg-t-list" data-t-events></div></div>
+        <div class="fg-t-box"><div class="fg-t-head"><h3>Eventos do sensor selecionado</h3></div><div class="fg-t-list" data-t-events></div></div>
     </div>
     <h3 style="margin-top:16px">Sensores e áreas vinculadas</h3><div class="fg-t-list" data-t-devices></div>
 </section>
