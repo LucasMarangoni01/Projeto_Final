@@ -130,43 +130,7 @@
     background:rgba(244,196,95,.10);
 }
 .monitor-demo-event p {font-size:12px;color:var(--mon-text);margin:7px 0 0;line-height:1.5;}
-/* Marca visual no mapa e nos cards: real e demonstrativo sao estados distintos. */
-.dash .plant-flange[data-alarm-active="true"] .plant-status-ring,
-.dash .plant-flange[data-status="CRITICO"] .plant-status-ring,
-.dash .dashboard-flange-card[data-alarm-active="true"] {
-    animation: monitorCriticalPulse 1.45s ease-in-out infinite;
-}
-/* O SVG foi gerado no servidor: uma ocorrencia nova deve ficar vermelha
- * mesmo que o atributo fill original tenha sido verde no carregamento. */
-.dash .plant-flange[data-alarm-active="true"] .plant-status-ring {fill:#ef4444!important;}
-.dash .plant-flange[data-alarm-active="false"][data-status="NORMAL"] .plant-status-ring {fill:#22c55e!important;}
-.dash .plant-flange[data-alarm-active="false"][data-status="ATENCAO"] .plant-status-ring {fill:#f59e0b!important;}
-.dash .plant-flange[data-alarm-active="false"][data-status="CRITICO"] .plant-status-ring {fill:#ef4444!important;}
-.dash .plant-flange[data-alarm-active="false"][data-status="MANUTENCAO"] .plant-status-ring {fill:#60a5fa!important;}
-.dash .plant-flange.is-sim-critical .plant-status-ring {fill:#ef4444!important;animation:monitorCriticalPulse 1.15s ease-in-out infinite;}
-.dash .plant-flange.is-sim-warning .plant-status-ring {fill:#f59e0b!important;}
-.dash .dashboard-flange-card[data-alarm-active="true"] {
-    border:2px solid #fb7185!important;
-    background:rgba(110,24,55,.32);
-}
-.dash .dashboard-flange-card .fc-pill.is-real-active {
-    color:#fff!important;background:#9f1239!important;
-    border:1px solid #fb7185!important;
-}
-.dash .dashboard-flange-card.is-sim-critical {
-    border:2px solid #fb7185!important;
-    box-shadow:0 0 0 3px rgba(244,63,94,.27);
-    animation:monitorCriticalPulse 1.15s ease-in-out infinite;
-}
-.dash .dashboard-flange-card.is-sim-warning {
-    border:2px solid #fbbf24!important;
-}
-.dash .dashboard-flange-card .fc-pill.is-simulated-critical {
-    color:#fff!important;background:#be123c!important;border-color:#fb7185!important;
-}
-.dash .dashboard-flange-card .fc-pill.is-simulated-warning {
-    color:#20170a!important;background:#fbbf24!important;border-color:#d19b1c!important;
-}
+/* A cor dos indicadores é definida exclusivamente pelo estado visual calculado. */
 @keyframes monitorCriticalPulse {
     0%,100% {filter:brightness(1);box-shadow:0 0 0 2px rgba(244,63,94,.14);}
     50% {filter:brightness(1.32);box-shadow:0 0 0 7px rgba(244,63,94,.29);}
@@ -802,3 +766,13 @@ html[data-theme="light"] .dash .plant-flange[data-visual-state="INTEGRACAO_PENDE
 html[data-theme="light"] .dash [data-visual-state="ADC_ATENCAO"] .plant-node-status{fill:#854d0e!important}
 html[data-theme="light"] .dash [data-visual-state="ADC_CRITICO"] .plant-node-status{fill:#991b1b!important}
 @media(prefers-reduced-motion:reduce){.dash [data-visual-state="ADC_CRITICO"]{animation:none!important}.dash [data-visual-state="ADC_CRITICO"] *{animation:none!important}}
+
+/* Evita que a cor cadastral ou uma classe de alarme sobrescreva a telemetria. */
+.dash .plant-flange[data-visual-state="ADC_ATENCAO"] .plant-status-ring{fill:#eab308!important;stroke:#fde68a!important;animation:none!important}
+.dash .plant-flange[data-visual-state="ADC_NORMAL"] .plant-status-ring{fill:#16a34a!important;animation:none!important}
+.dash .plant-flange[data-visual-state="ADC_CRITICO"] .plant-status-ring{fill:#dc2626!important;stroke:#fca5a5!important}
+.dash .plant-flange:is([data-visual-state="SEM_SENSOR"],[data-visual-state="NAO_INSTALADO"],[data-visual-state="LEITURA_DESATUALIZADA"],[data-visual-state="INTEGRACAO_PENDENTE"]) .plant-status-ring{fill:#64748b!important;stroke:#cbd5e1!important;animation:none!important}
+.dash .plant-flange[data-visual-state="AGUARDANDO_DADOS"] .plant-status-ring{fill:#ca8a04!important;animation:none!important}
+.dash .plant-flange[data-visual-state="LEITURA_RECENTE"] .plant-status-ring{fill:#58a9e2!important;animation:none!important}
+.dash .dashboard-flange-card[data-visual-state="ADC_ATENCAO"]{animation:none!important;background:rgba(234,179,8,.09)}
+.dash .dashboard-flange-card[data-visual-state="ADC_CRITICO"]{background:rgba(220,38,38,.10)}

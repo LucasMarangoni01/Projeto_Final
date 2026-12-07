@@ -1271,7 +1271,7 @@
                     <span id="caConexao" role="status">Consultando registros…</span>
                 </div>
                 <div class="ca-metrics">
-                    <div><small>Ocorrências reais ativas</small><strong id="caReais">—</strong></div>
+                    <div><small>Ocorrências operacionais registradas</small><strong id="caReais">—</strong></div>
                     <div><small>Aguardando reconhecimento</small><strong id="caPendentes">—</strong></div>
                     <div><small>Sistema sonoro</small><strong id="caSom" aria-live="polite">Desativado</strong></div>
                 </div>
@@ -1286,7 +1286,7 @@
                 <p class="ca-help">Som local do navegador. Silenciar não reconhece nem resolve uma ocorrência; um novo alarme poderá tocar novamente. Não substitui alarmes industriais independentes.</p>
                 <div class="ca-live" id="caNotificacao" role="status" aria-live="polite"></div>
                 <h4>Ocorrências reais ativas</h4><div class="ca-list" id="caAtivos"></div>
-                <h4>Últimos registros reais</h4><div class="ca-list" id="caHistorico"></div>
+                <h4>Últimas ocorrências operacionais</h4><div class="ca-list" id="caHistorico"></div>
             </section>
             <dialog class="monitor-dialog" id="caDetalhes" aria-labelledby="caDetalheTitulo">
                 <h2 id="caDetalheTitulo">Detalhes da ocorrência</h2>
@@ -1314,8 +1314,8 @@
                 <div class="monitor-feed-panel">
                     <div class="monitor-feed-heading">
                         <div>
-                            <strong>Últimos alertas registrados</strong>
-                            <small>Até 6 registros reais</small>
+                            <strong>Últimas ocorrências operacionais registradas</strong>
+                            <small>Até 6 ocorrências operacionais · alertas ADC na seção Telemetria Arduino</small>
                         </div>
                         <a th:href="@{/alertas}">Histórico completo</a>
                     </div>
@@ -1357,8 +1357,8 @@
             <div class="stats">
                 <div class="sc"><div class="sv" th:text="${totalFlanges}">0</div><div class="sl">Total cadastradas</div></div>
                 <div class="sc"><div id="dashboardNormais" class="sv status-normal-number" th:text="${totalNormais}">0</div><div class="sl">Leituras normais</div></div>
-                <div class="sc"><div class="sv status-warning-number" th:text="${totalAtencao}">0</div><div class="sl">Em atenção</div></div>
-                <div class="sc"><div class="sv status-critical-number" th:text="${totalCriticas}">0</div><div class="sl">Críticas</div></div>
+                <div class="sc"><div id="dashboardAtencao" class="sv status-warning-number" th:text="${totalAtencao}">0</div><div class="sl">Em atenção</div></div>
+                <div class="sc"><div id="dashboardCriticas" class="sv status-critical-number" th:text="${totalCriticas}">0</div><div class="sl">Críticas</div></div>
                 <div class="sc"><div class="sv status-maintenance-number" th:text="${totalManutencao}">0</div><div class="sl">Em manutenção</div></div>
                 <div class="sc"><div id="dashboardSensoresTotal" class="sv" th:text="${totalSensores}">0</div><div class="sl">Sensores cadastrados</div></div>
                 <div class="sc"><div id="dashboardSensoresInstalados" class="sv status-normal-number" th:text="${totalSensoresInstalados}">0</div><div class="sl">Sensores marcados como instalados</div></div>

@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));return row;}));
         if(!d.eventos.length)get('events').append(el('p','Nenhum evento registrado nesta sessão.','fg-t-caption'));
         renderAlerts(d.alertas);
+        document.dispatchEvent(new CustomEvent('flangeguard:telemetria-atualizada',{detail:{ativos:active.length,naoAvaliado:d.sensores.some(s=>s.comunicacao!=='CONECTADO'||!s.faixa||s.faixa==='NAO_CONFIGURADO')||d.flangesSemSensor>0}}));
     }
     async function refresh(){
         if(busy||document.hidden)return;busy=true;
@@ -86,7 +87,7 @@ document.addEventListener('DOMContentLoaded',()=>{
             if(r.status===404&&selected){selected=null;return;}
             if(!r.ok)throw Error('consulta');
             render(await r.json());
-        }catch(_){active=[];stopAudio();audioStatus();if(panel)get('status').textContent='Consulta indisponível; dados anteriores podem estar desatualizados.';targets.forEach(t=>t.textContent='Consulta de telemetria indisponível');}
+        }catch(_){document.dispatchEvent(new CustomEvent('flangeguard:telemetria-atualizada',{detail:{indisponivel:true}}));active=[];stopAudio();audioStatus();if(panel)get('status').textContent='Consulta indisponível; dados anteriores podem estar desatualizados.';targets.forEach(t=>t.textContent='Consulta de telemetria indisponível');}
         finally{busy=false;}
     }
     refresh();setInterval(refresh,3000);setInterval(chime,2400);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAudio();else refresh();});window.addEventListener('pagehide',stopAudio);

@@ -141,8 +141,8 @@
         }
         if (count) count.textContent = String(totalReal);
         if (countTitle) countTitle.textContent = totalReal > 0
-            ? (totalReal === 1 ? 'Alerta real ativo registrado' : 'Alertas reais ativos registrados')
-            : 'Nenhum alerta ativo registrado';
+            ? (totalReal === 1 ? 'Ocorrência operacional ativa' : 'Ocorrências operacionais ativas')
+            : 'Nenhuma ocorrência operacional ativa';
     }
     function atualizarBanner() {
         const estadosReais = Array.from(real.values());
@@ -301,6 +301,8 @@
                 }
                 const totais = {
                     dashboardNormais: dados.estadosFlanges.filter(e=>['NORMAL','ADC_NORMAL'].includes(e.codigo)).length,
+                    dashboardAtencao: dados.estadosFlanges.filter(e=>['ATENCAO','ADC_ATENCAO'].includes(e.codigo)).length,
+                    dashboardCriticas: dados.estadosFlanges.filter(e=>CRITICOS.has(e.codigo)).length,
                     dashboardSensoresTotal: Number(dados.totalSensores) || 0,
                     dashboardSensoresInstalados: Number(dados.totalSensoresInstalados) || 0,
                     dashboardFlangesSemSensor: dados.inventario.filter(i=>Number(i.total)===0).length

@@ -9,6 +9,16 @@
     const badge = document.getElementById('badge');
     let referencia = null;
     let consultando = false;
+    let totalOperacional = null, telemetria = null;
+    function atualizarBadge(){
+        if(!badge || totalOperacional===null)return;
+        const total=totalOperacional+Number(telemetria?.ativos||0);
+        const incompleto=!telemetria||telemetria.indisponivel||telemetria.naoAvaliado;
+        badge.textContent=total>0? total+(total===1?' alerta ativo':' alertas ativos'):incompleto?'Sem alertas registrados · avaliação incompleta':'Nenhum alerta ativo registrado';
+        badge.classList.toggle('al-b',total>0);
+        badge.classList.remove('ok-b');
+    }
+    document.addEventListener('flangeguard:telemetria-atualizada',e=>{telemetria=e.detail;atualizarBadge();});
 
     async function consultar() {
         if (consultando || document.hidden) return;
@@ -26,13 +36,8 @@
             const inicial = Number(area.dataset.alertas || 0);
             const mudou = referencia === null ? total !== inicial : referencia !== estado;
             // Sempre alinhar a contagem com o servidor, inclusive na primeira consulta.
-            if (badge) {
-                badge.textContent = total === 0
-                    ? 'Nenhum alerta ativo'
-                    : total + (total === 1 ? ' alerta ativo' : ' alertas ativos');
-                badge.classList.toggle('al-b', total > 0);
-                badge.classList.toggle('ok-b', total === 0);
-            }
+            totalOperacional=total;
+            atualizarBadge();
             if (mudou && aviso) {
                 aviso.hidden = false;
                 aviso.textContent = total > 0

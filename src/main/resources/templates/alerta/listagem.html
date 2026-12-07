@@ -20,9 +20,9 @@
     <div th:replace="~{fragments/telemetria :: painel}"></div>
     <header class="alerts-header">
         <div>
-            <span class="alerts-eyebrow">MONITORAMENTO · EVENTOS TÉRMICOS</span>
+            <span class="alerts-eyebrow">MONITORAMENTO · OCORRÊNCIAS OPERACIONAIS</span>
             <h1>Alertas e ocorrências</h1>
-            <p>Ocorrências geradas a partir de leituras recebidas de sensores térmicos instalados.</p>
+            <p>Registros operacionais existentes. Os alertas ambientais ADC estão na seção Telemetria Arduino.</p>
         </div>
         <a th:href="@{/}" class="alerts-back">Voltar ao painel</a>
     </header>
@@ -66,7 +66,7 @@
 
         <div class="alerts-empty" th:if="${#lists.isEmpty(alertasAtivos)}">
             <span class="alerts-empty-symbol">✓</span>
-            <strong>Nenhum alerta ativo</strong>
+            <strong>Nenhuma ocorrência operacional ativa</strong>
             <p>Não há ocorrências térmicas pendentes nas unidades às quais sua conta tem acesso.</p>
         </div>
 

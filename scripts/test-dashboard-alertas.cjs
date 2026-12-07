@@ -76,3 +76,8 @@ test('faixas ADC possuem classificação real e distinta de falha de comunicaç�
     assert.ok(!app.CRITICOS.has('LEITURA_DESATUALIZADA'));
     for(const codigo of ['ADC_NORMAL','ADC_ATENCAO','ADC_CRITICO'])assert.match(css,new RegExp('data-visual-state="'+codigo+'"'));
 });
+
+test('cor cadastral não substitui estado calculado do mapa',()=>{
+    assert.doesNotMatch(css,/\.plant-flange\[data-alarm-active="false"\]\[data-status="NORMAL"\] \.plant-status-ring/);
+    assert.match(css,/\.plant-flange\[data-visual-state="ADC_ATENCAO"\] \.plant-status-ring\{fill:#eab308/);
+});
