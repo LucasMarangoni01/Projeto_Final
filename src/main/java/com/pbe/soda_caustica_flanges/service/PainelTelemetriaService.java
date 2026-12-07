@@ -22,6 +22,13 @@ public class PainelTelemetriaService {
     }
     @Transactional(readOnly=true)
     public PainelTelemetriaDTO consultar(String email,Long selecionado){
+        return consultar(email,selecionado,true);
+    }
+    @Transactional(readOnly=true)
+    public List<Alerta> alertasAtivos(String email){
+        return consultar(email,null,false).alertas();
+    }
+    private PainelTelemetriaDTO consultar(String email,Long selecionado,boolean incluirHistorico){
         Usuario u=usuarios.findByEmail(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         if(!u.isAtivo() || (u.getRole()!=Role.ADMIN && (u.getUnidade()==null||!u.getUnidade().isAtivo())))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -35,11 +42,11 @@ public class PainelTelemetriaService {
             return new Dispositivo(s.getId(),s.getCodigoIdentificacao(),s.getNomeSensor(),s.getModelo(),comunicacao,
                 s.getUltimoValorBruto(),s.getUltimaAmostraBancadaEm()==null?null:s.getUltimaAmostraBancadaEm().toString(),
                 "CONECTADO".equals(comunicacao)?s.getTelemetriaFaixa():null,
-                s.getFlangesVinculadas().stream().filter(f->ids.contains(f.getId())).map(f->new Vinculo(f.getId(),f.getNomeFlange())).toList(),s.getTelemetriaLimiteAviso(),s.getTelemetriaLimiteElevado());
+                s.getFlangesVinculadas().stream().filter(f->ids.contains(f.getId())).map(f->new Vinculo(f.getId(),f.getNomeFlange(),f.getLocalizacao(),f.getUnidade()==null?null:f.getUnidade().getNome())).toList(),s.getTelemetriaLimiteAviso(),s.getTelemetriaLimiteElevado());
         }).toList();
         Sensor escolhido=selecionado==null?dispositivos.stream().findFirst().orElse(null):dispositivos.stream().filter(s->selecionado.equals(s.getId())).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<Amostra> historico=new ArrayList<>();List<Evento> recentes=new ArrayList<>();
-        if(escolhido!=null && escolhido.getTokenHardwareGeradoEm()!=null){
+        if(incluirHistorico && escolhido!=null && escolhido.getTokenHardwareGeradoEm()!=null){
             LocalDateTime inicio=escolhido.getTokenHardwareGeradoEm();
             if(escolhido.getVinculadoEm()!=null && escolhido.getVinculadoEm().isAfter(inicio))inicio=escolhido.getVinculadoEm();
             // USER recebe apenas a série posterior à autorização vigente; dados compartilhados não identificam origem.
@@ -63,8 +70,9 @@ public class PainelTelemetriaService {
             if(atual!=null){
                 String chave=ultimo==null?"sensor:"+s.getId()+":"+atual:"evento:"+ultimo.getId();
                 alertas.add(new Alerta(chave,d.codigo(),d.flanges(),gravidade(atual),"ATIVO",d.leitura(),
-                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)+(ultimo==null?"":motivo(ultimo)),d.ultimaComunicacao()));
+                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)+(ultimo==null?"":motivo(ultimo)),d.ultimaComunicacao(),ultimo==null?null:ultimo.getId(),ultimo==null||ultimo.getReconhecidoEm()==null?null:ultimo.getReconhecidoEm().toString()));
             }
+            if(!incluirHistorico)continue;
             for(EventoTelemetria e:transicoes){
                 String tipo=e.getTipo();
                 if(!tipo.startsWith("FAIXA_")&&!tipo.equals("COMUNICACAO_INTERROMPIDA")&&!tipo.equals("COMUNICACAO_RESTABELECIDA"))continue;
@@ -79,7 +87,7 @@ public class PainelTelemetriaService {
                     situacao=retornoConfiguracao?"RECLASSIFICADO":retorno?"RESOLVIDO":alterada?"FAIXA_ALTERADA":"HISTORICO_SEM_CONFIRMACAO";
                 }else if(tipo.equals("COMUNICACAO_INTERROMPIDA")&&transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("COMUNICACAO_RESTABELECIDA")))situacao="RESOLVIDO";
                 else situacao="HISTORICO";
-                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)+motivo(e),null));
+                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)+motivo(e),null,e.getId(),e.getReconhecidoEm()==null?null:e.getReconhecidoEm().toString()));
             }
         }
         alertas.sort(Comparator.comparing((Alerta a)->!"ATIVO".equals(a.situacao()))
@@ -91,6 +99,17 @@ public class PainelTelemetriaService {
                 (int)dados.stream().filter(d->d.comunicacao().equals("AGUARDANDO_DADOS")).count(),
                 (int)dados.stream().filter(d->d.comunicacao().equals("SEM_COMUNICACAO")).count(),monitoradas.size(),ids.size()-comSensor.size(),
                 historico,recentes,escolhido==null?null:escolhido.getId(),alertas);
+    }
+    @Transactional
+    public void reconhecer(String email,Long id){
+        var ativos=consultar(email,null,false).alertas();
+        if(ativos.stream().noneMatch(a->Objects.equals(a.eventoId(),id)
+                && ("CRITICO".equals(a.gravidade())||"ATENCAO".equals(a.gravidade()))))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Alerta ativo indisponível.");
+        EventoTelemetria evento=eventos.findParaReconhecer(id)
+                .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        evento.reconhecer(LocalDateTime.now(),email);
+        // Reconhecimento é somente ciência: não altera sensor, faixa, amostra ou comunicação.
     }
     private static String motivo(EventoTelemetria evento){
         return evento.getMotivo()==null?"":" Reclassificação da última amostra por configuração; não representa uma nova leitura.";

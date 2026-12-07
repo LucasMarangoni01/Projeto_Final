@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
-<section th:fragment="painel" class="fg-telemetria" data-telemetria-panel aria-label="Telemetria física">
+<section th:fragment="painel" class="fg-telemetria" id="telemetria-arduino" data-telemetria-panel aria-label="Telemetria física">
     <div class="fg-t-head"><div><span class="fg-t-tag">TELEMETRIA FÍSICA · PROTÓTIPO ACADÊMICO</span><h2>Telemetria Arduino</h2></div>
     <span class="fg-t-status" data-t-status role="status">Consultando dados...</span></div>
     <p class="fg-t-caption">Leituras ADC brutas do dispositivo físico (0–1023), não ppm. Não confirmam vazamento de soda cáustica nem segurança operacional. Sensores compartilhados indicam a área monitorada, não a origem.</p>
     <div class="fg-t-kpis" data-t-kpis></div>
     <div class="fg-t-box fg-t-alerts"><div class="fg-t-head"><h3>Últimos alertas de leitura ADC</h3>
-        <div><button class="fg-t-button" type="button" data-t-sound aria-pressed="false">Ativar avisos sonoros</button>
-        <button class="fg-t-button" type="button" data-t-mute disabled>Silenciar atuais</button></div></div>
+        <div><button class="fg-t-button" type="button" data-t-sound data-adc-audio aria-pressed="false">Ativar avisos sonoros</button>
+        <button class="fg-t-button" type="button" data-t-mute data-adc-mute disabled>Silenciar atuais</button></div></div>
         <p data-t-audio-status class="fg-t-caption" role="status">Som desativado</p>
         <div class="fg-t-list" data-t-alerts></div>
         <p class="fg-t-caption">Áreas associadas atualmente; a leitura não localiza a origem. Histórico não implica condição atual.</p>

@@ -40,6 +40,8 @@ jobs:
           node --check src/main/resources/static/flange-form.js
           node --check src/main/resources/static/sensor.js
           node --check src/main/resources/static/js/telemetria.js
+          node --check src/main/resources/static/js/emergencia-adc.js
+          node --test scripts/test-emergencia-adc.cjs
 
       - name: Compile and verify project
         run: mvn -B -ntp -Pvercel verify

@@ -11,7 +11,13 @@ public class EventoTelemetria {
     @Column(name="ocorrido_em",nullable=false) private LocalDateTime ocorridoEm;
     @Column(name="valor_bruto") private Integer valorBruto;
     @Column(name="motivo",length=40) private String motivo;
+    @Column(name="reconhecido_em") private LocalDateTime reconhecidoEm;
+    @Column(name="reconhecido_por",length=200) private String reconhecidoPor;
     protected EventoTelemetria() {}
+    public LocalDateTime getReconhecidoEm(){return reconhecidoEm;}
+    public void reconhecer(LocalDateTime quando,String por){
+        if(reconhecidoEm==null){reconhecidoEm=quando;reconhecidoPor=por;}
+    }
     public EventoTelemetria(Sensor sensor,String tipo,LocalDateTime quando,Integer valor) {
         this(sensor,tipo,quando,valor,null);
     }

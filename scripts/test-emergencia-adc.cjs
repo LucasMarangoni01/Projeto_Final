@@ -1,0 +1,16 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {ativos,nivel,pendentes,novosCriticos}=require('../src/main/resources/static/js/emergencia-adc.js');
+const a=(chave,gravidade,situacao='ATIVO',reconhecidoEm=null)=>({chave,gravidade,situacao,reconhecidoEm});
+test('histórico não dispara alarme e comunicação não é emergência ADC',()=>{
+    const lista=ativos([a('1','CRITICO','RESOLVIDO'),a('2','SEM_COMUNICACAO')]);
+    assert.equal(nivel(lista),'SEM_COMUNICACAO');assert.equal(pendentes(lista,new Set()).length,0);
+});
+test('crítico tem prioridade, reconhecimento não silencia, silenciar não afeta nova chave',()=>{
+    const lista=[a('1','ATENCAO'),a('2','CRITICO','ATIVO','data')];
+    assert.equal(pendentes(lista,new Set())[0].chave,'2');
+    assert.equal(pendentes(lista,new Set(['1','2'])).length,0);
+    assert.equal(pendentes([...lista,a('3','CRITICO')],new Set(['1','2']))[0].chave,'3');
+    assert.equal(novosCriticos(lista,new Set()).length,0);
+    assert.equal(novosCriticos([a('3','CRITICO')],new Set(['3'])).length,0);
+    assert.equal(novosCriticos([a('4','CRITICO')],new Set(['3'])).length,1);
+});

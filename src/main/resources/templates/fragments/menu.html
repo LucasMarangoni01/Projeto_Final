@@ -24,7 +24,7 @@
                     <li><a class="nav-link" th:href="@{/}">Início</a></li>
                     <li><a class="nav-link" th:href="@{/flange/listagem}">Flanges</a></li>
                     <li><a class="nav-link nav-link-alertas" th:href="@{/alertas}" aria-label="Alertas e ocorrências">
-                        Alertas <span class="nav-alert-counter" hidden aria-hidden="true">0</span>
+                        Alertas <span class="nav-alert-counter" hidden aria-hidden="true">0</span><span class="fg-adc-nav-count" hidden></span>
                     </a></li>
                     <li><a class="nav-link" th:href="@{/relatorios}">Relatórios</a></li>
                     <li>
@@ -119,7 +119,7 @@
                         <a th:href="@{/}" class="mobile-menu-link">Início</a>
                         <a th:href="@{/flange/listagem}" class="mobile-menu-link">Flanges</a>
                         <a th:href="@{/alertas}" class="mobile-menu-link nav-link-alertas" aria-label="Alertas e ocorrências">
-                            Alertas e ocorrências <span class="nav-alert-counter" hidden aria-hidden="true">0</span>
+                            Alertas e ocorrências <span class="nav-alert-counter" hidden aria-hidden="true">0</span><span class="fg-adc-nav-count" hidden></span>
                         </a>
                         <a th:if="${usuarioLogado.role.name() == 'ADMIN'}"
                            th:href="@{/sensores}" class="mobile-menu-link">Sensores</a>
@@ -183,6 +183,36 @@
         </div>
     </div>
 
+    <link rel="stylesheet" th:href="@{/css/emergencia-adc.css}">
+    <section id="fg-adc-global" aria-label="Avisos de telemetria" th:attr="data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
+        <aside id="fg-adc-strip" hidden class="fg-adc-strip" aria-live="polite">
+            <div><strong id="fg-adc-strip-title"></strong><p id="fg-adc-strip-note"></p></div>
+            <div class="fg-adc-actions">
+                <button type="button" data-adc-open>Ver alerta</button>
+                <button type="button" data-adc-audio>Ativar som ADC</button>
+                <button type="button" data-adc-mute disabled>Silenciar</button>
+            </div>
+        </aside>
+        <dialog id="fg-adc-dialog" class="fg-adc-dialog" aria-labelledby="fg-adc-title" aria-describedby="fg-adc-guidance">
+            <header class="fg-adc-heading">
+                <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M32 5 61 56H3Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M32 23v15" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="47" r="3.5" fill="currentColor"/></svg>
+                <div><small>FLANGEGUARD · TELEMETRIA FÍSICA</small><h2 id="fg-adc-title">Alerta ambiental</h2></div>
+            </header>
+            <p id="fg-adc-guidance">A leitura indica uma faixa experimental do protótipo. O MQ-135 não identifica soda cáustica nem localiza a origem. Comunique a equipe responsável e siga os procedimentos de segurança da unidade.</p>
+            <p id="fg-adc-freshness" role="status"></p>
+            <div id="fg-adc-items"></div>
+            <p id="fg-adc-feedback" role="status"></p>
+            <div class="fg-adc-actions">
+                <button type="button" data-adc-audio>Ativar som ADC</button>
+                <button type="button" data-adc-mute disabled>Silenciar alarme</button>
+                <a th:href="@{/#mapa-monitoramento}">Visualizar flanges</a>
+                <a th:href="@{/alertas#telemetria-arduino}">Consultar detalhes</a>
+                <button type="button" data-adc-follow>Acompanhar na página</button>
+            </div>
+            <p class="fg-adc-help">Reconhecer ou silenciar não encerra a condição. Acompanhe a próxima leitura e a avaliação da equipe. Este protótipo não substitui os sistemas de segurança certificados.</p>
+        </dialog>
+    </section>
+    <script th:src="@{/js/emergencia-adc.js}" defer></script>
     <form id="logoutForm" th:action="@{/logout}" method="post" hidden></form>
     <form id="switchAccountForm" th:action="@{/logout}" method="post" hidden></form>
 </div>

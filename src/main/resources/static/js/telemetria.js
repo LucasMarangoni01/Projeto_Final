@@ -6,30 +6,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     const labels={CONECTADO:'Conectado',AGUARDANDO_DADOS:'Aguardando dados',SEM_COMUNICACAO:'Sem comunicação',FAIXA_ATENCAO:'Faixa demonstrativa de atenção',FAIXA_ELEVADA:'Faixa demonstrativa elevada',FAIXA_ABAIXO_DO_LIMITE:'Retorno abaixo do limite demonstrativo',COMUNICACAO_INICIADA:'Comunicação iniciada',COMUNICACAO_INTERROMPIDA:'Comunicação interrompida',COMUNICACAO_RESTABELECIDA:'Comunicação restabelecida',ATENCAO:'Faixa de atenção',ELEVADA:'Faixa elevada',ABAIXO_DO_LIMITE:'Abaixo do limite demonstrativo',NAO_CONFIGURADO:'Faixas não configuradas'};
     const date=v=>v?new Date(v).toLocaleString('pt-BR'):'—';
     const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
-    let selected=null,busy=false,sound=false,ctx=null,active=[],muted=new Set(),previous=new Set(),audioNodes=[];
+    let selected=null,busy=false,active=[];
     const select=get('select');
     select?.addEventListener('change',()=>{selected=select.value||null;refresh();});
-    function stopAudio(){for(const o of audioNodes){try{o.stop();}catch(_){}}audioNodes=[];}
-    function pending(){return active.filter(a=>['ATENCAO','CRITICO'].includes(a.gravidade)&&!muted.has(a.chave));}
-    function audioStatus(){
-        const eligible=active.filter(a=>['ATENCAO','CRITICO'].includes(a.gravidade));
-        if(get('mute'))get('mute').disabled=!sound||!pending().length;
-        if(get('audio-status'))get('audio-status').textContent=!sound?'Som desativado':!eligible.length?'Som ativado · sem alerta ADC ativo':!pending().length?'Silenciado · alertas visuais continuam ativos':'Som ativado · alerta ADC ativo';
-    }
-    get('sound')?.addEventListener('click',async()=>{
-        const btn=get('sound');
-        try{if(!sound){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();sound=ctx.state==='running';}else{sound=false;stopAudio();}}
-        catch(_){sound=false;}
-        btn.setAttribute('aria-pressed',String(sound));btn.textContent=sound?'Desativar avisos sonoros':'Ativar avisos sonoros';audioStatus();chime();
-    });
-    get('mute')?.addEventListener('click',()=>{active.forEach(a=>muted.add(a.chave));stopAudio();audioStatus();});
-    function chime(){
-        const item=pending()[0];if(!sound||!ctx||ctx.state!=='running'||!item||document.hidden)return;
-        stopAudio();const freqs=item.gravidade==='CRITICO'?[660,880]:[440];
-        freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),start=ctx.currentTime+i*.28;
-            o.frequency.value=f;g.gain.setValueAtTime(.025,start);g.gain.exponentialRampToValueAtTime(.001,start+.20);
-            o.connect(g);g.connect(ctx.destination);o.onended=()=>{o.disconnect();g.disconnect();};o.start(start);o.stop(start+.22);audioNodes.push(o);});
-    }
     function renderAlerts(alerts){
         const list=Array.isArray(alerts)?alerts:[];
         const host=get('alerts');if(!host)return;
@@ -39,13 +18,11 @@ document.addEventListener('DOMContentLoaded',()=>{
                 el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',RESOLVIDO:'RESOLVIDO',RECLASSIFICADO:'RECLASSIFICADO POR CONFIGURAÇÃO',FAIXA_ALTERADA:'FAIXA ALTERADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
                 el('span','Área: '+a.flanges.map(f=>f.nome).join(', ')),
                 el('span',(a.gravidade==='SEM_COMUNICACAO'?'Último ADC: ':'ADC: ')+(a.valor??'—')+' · '+date(a.horario)),
-                el('p',a.descricao));if(a.situacao==='ATIVO')row.append(el('span','Última comunicação: '+date(a.ultimaComunicacao)));return row;
+                el('p',a.descricao));if(a.reconhecidoEm)row.append(el('span','Reconhecido em '+date(a.reconhecidoEm)));if(a.situacao==='ATIVO')row.append(el('span','Última comunicação: '+date(a.ultimaComunicacao)));return row;
         }));
         if(!list.length)host.append(el('p','Nenhum alerta ADC registrado.','fg-t-caption'));
-        active=list.filter(a=>a.situacao==='ATIVO');const keys=new Set(active.map(a=>a.chave));
-        muted=new Set([...muted].filter(k=>keys.has(k)));
-        const changed=active.some(a=>!previous.has(a.chave));previous=keys;
-        if(!pending().length)stopAudio();audioStatus();if(changed)chime();
+        active=list.filter(a=>a.situacao==='ATIVO');
+
     }
     function chart(samples,device){
         const svg=get('chart');if(!svg)return;
@@ -84,7 +61,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));if(e.motivo)row.append(el('span','Reclassificação por configuração'));return row;}));
         if(!d.eventos.length)get('events').append(el('p','Nenhum evento registrado nesta sessão.','fg-t-caption'));
         renderAlerts(d.alertas);
-        document.dispatchEvent(new CustomEvent('flangeguard:telemetria-atualizada',{detail:{ativos:active.length,naoAvaliado:d.sensores.some(s=>s.comunicacao!=='CONECTADO'||!s.faixa||s.faixa==='NAO_CONFIGURADO')||d.flangesSemSensor>0}}));
+        document.dispatchEvent(new CustomEvent('flangeguard:telemetria-atualizada',{detail:{ativos:active.length,alertas:active,naoAvaliado:d.sensores.some(s=>s.comunicacao!=='CONECTADO'||!s.faixa||s.faixa==='NAO_CONFIGURADO')||d.flangesSemSensor>0}}));
     }
     async function refresh(){
         if(busy||document.hidden)return;busy=true;
@@ -94,8 +71,8 @@ document.addEventListener('DOMContentLoaded',()=>{
             if(r.status===404&&selected){selected=null;return;}
             if(!r.ok)throw Error('consulta');
             render(await r.json());
-        }catch(_){document.dispatchEvent(new CustomEvent('flangeguard:telemetria-atualizada',{detail:{indisponivel:true}}));active=[];stopAudio();audioStatus();if(panel)get('status').textContent='Consulta indisponível; dados anteriores podem estar desatualizados.';targets.forEach(t=>t.textContent='Consulta de telemetria indisponível');}
+        }catch(_){document.dispatchEvent(new CustomEvent('flangeguard:telemetria-atualizada',{detail:{indisponivel:true}}));if(panel)get('status').textContent='Consulta indisponível; dados anteriores podem estar desatualizados.';targets.forEach(t=>t.textContent='Consulta de telemetria indisponível');}
         finally{busy=false;}
     }
-    refresh();setInterval(refresh,3000);setInterval(chime,2400);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAudio();else refresh();});window.addEventListener('pagehide',stopAudio);
+    refresh();setInterval(refresh,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});document.addEventListener('flangeguard:adc-reconhecido',refresh);
 });
