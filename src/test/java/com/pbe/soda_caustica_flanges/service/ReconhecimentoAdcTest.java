@@ -39,7 +39,10 @@ class ReconhecimentoAdcTest {
         service.reconhecer(autorizado.getEmail(),30L);
         assertNotNull(e.getReconhecidoEm());assertEquals("ELEVADA",s.getTelemetriaFaixa());
         assertEquals(700,s.getUltimoValorBruto());assertEquals(agora,s.getUltimaAmostraBancadaEm());
-        assertEquals("ATIVO",service.alertasAtivos(autorizado.getEmail()).getFirst().situacao());
+        var ativo=service.alertasAtivos(autorizado.getEmail()).getFirst();
+        assertEquals("ATIVO",ativo.situacao());
+        assertEquals(650,ativo.limiteCritico());assertEquals(700,ativo.valorIdentificacao());
+        assertNotNull(ativo.segundosDecorridos());assertTrue(ativo.segundosDecorridos()>=0);
         assertNotNull(service.alertasAtivos(autorizado.getEmail()).getFirst().reconhecidoEm());
         LocalDateTime reconhecimento=e.getReconhecidoEm();service.reconhecer(autorizado.getEmail(),30L);
         assertEquals(reconhecimento,e.getReconhecidoEm());

@@ -2,3 +2,22 @@
 @keyframes fg-urgencia{50%{box-shadow:0 0 0 5px #ef444433}}
 html[data-theme=light] .fg-adc-dialog{background:#fff7f7;color:#42222b}html[data-theme=light] .fg-adc-heading{color:#991b1b}html[data-theme=light] .fg-adc-dialog[data-nivel=ATENCAO] .fg-adc-heading{color:#92400e}html[data-theme=light] .fg-adc-dialog[data-nivel=SEM_COMUNICACAO] .fg-adc-heading{color:#475569}html[data-theme=light] .fg-adc-item{background:#fff;border-top-color:#e3bfc6;border-right-color:#e3bfc6;border-bottom-color:#e3bfc6}
 @media(max-width:600px){.fg-adc-dialog{padding:14px}.fg-adc-heading svg{width:43px;height:43px}.fg-adc-actions{gap:6px}.fg-adc-actions :is(button,a){flex:1 1 125px;text-align:center}.fg-adc-strip{bottom:6px;padding:10px}}@media(prefers-reduced-motion:reduce){.fg-adc-strip,.fg-adc-nav-count{animation:none!important}}
+
+/* Experiência crítica global — a faixa integra a navegação sticky, sem cobrir formulários. */
+#fg-adc-frame[hidden]{display:none!important}#fg-adc-frame{position:fixed;inset:0;z-index:1600;pointer-events:none;border:4px solid #ef4444;box-shadow:inset 0 0 20px #ef44444d;animation:fg-frame-pulse 2.6s ease-in-out infinite}
+html[data-fg-adc-emergencia=true] .main-nav{border-bottom:2px solid #ef4444;box-shadow:0 3px 18px #b91c1c66}
+.main-nav .fg-adc-strip{position:relative;bottom:auto;left:auto;transform:none;z-index:auto;width:100%;border-radius:0;box-shadow:none;padding:10px clamp(12px,3vw,38px);border-width:1px 0 2px;box-sizing:border-box}
+.main-nav .fg-adc-strip[data-nivel=CRITICO]{background:#64131f;border-color:#fb7185;animation:none}
+.fg-adc-strip-copy{flex:1 1 240px;min-width:0}.fg-adc-strip-copy strong{font-size:clamp(14px,1.4vw,19px);letter-spacing:.02em}.fg-adc-strip-copy p{margin:3px 0}
+.fg-adc-count{background:#ffffff14;border:1px solid currentColor;border-radius:8px;padding:7px 12px;font-variant-numeric:tabular-nums}
+.fg-adc-dialog{width:min(1080px,calc(100% - 36px));max-height:calc(100dvh - 36px);padding:clamp(16px,3vw,34px);border:3px solid #fb7185;border-radius:16px}
+.fg-adc-dialog[data-nivel=CRITICO]:not([data-stale=true]){animation:fg-modal-pulse 2.6s ease-in-out infinite}
+.fg-adc-dialog::backdrop{background:rgba(4,8,16,.86);backdrop-filter:blur(4px)}
+.fg-adc-heading{padding-bottom:18px;border-bottom:1px solid #b85d6b55}.fg-adc-heading h2{font-size:clamp(22px,3.7vw,42px);font-weight:850;letter-spacing:-.025em}.fg-adc-heading svg{width:clamp(54px,9vw,94px);height:auto}.fg-adc-subtitle{font-weight:700;margin:4px 0;font-size:15px!important}
+.fg-adc-guidance{padding:12px 16px;border-left:4px solid #f59e0b;background:#d9770614;border-radius:5px}.fg-adc-required{padding:10px 12px;background:#b91c1c;color:white;border-radius:7px;font-weight:800}.fg-adc-freshness{font-weight:700}
+.fg-adc-item{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px;padding:16px}.fg-adc-item h3,.fg-adc-item .fg-adc-area,.fg-adc-item .fg-adc-state,.fg-adc-item button{grid-column:1/-1}.fg-adc-item h3{font-size:clamp(17px,2vw,23px);border-bottom:1px solid #aa697755;padding-bottom:9px}.fg-adc-item p{margin:3px 0;overflow-wrap:anywhere}.fg-adc-item .fg-adc-reading{font-size:18px;font-weight:800}.fg-adc-state{font-weight:700}.fg-adc-item[data-nivel=CRITICO] button:not(:disabled){background:#b91c1c;color:#fff;border-color:#fb7185;font-size:16px;padding:13px}.fg-adc-dialog .fg-adc-actions{margin-top:14px;padding-top:12px;border-top:1px solid #aa697755}.fg-adc-dialog .fg-adc-actions :is(button,a){min-height:42px;display:inline-flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+html[data-theme=light] .fg-adc-dialog[data-nivel=CRITICO] .fg-adc-reading{color:#991b1b}
+@keyframes fg-frame-pulse{50%{box-shadow:inset 0 0 26px #ef444488}}
+@keyframes fg-modal-pulse{50%{box-shadow:0 0 0 5px #ef44444d,0 24px 90px #000b}}
+@media(max-width:650px){.fg-adc-item{grid-template-columns:1fr}.fg-adc-dialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px)}.main-nav .fg-adc-strip{gap:6px}.fg-adc-count{font-size:12px}.fg-adc-strip-copy p{font-size:11px}.fg-adc-strip .fg-adc-actions{width:100%}.fg-adc-strip .fg-adc-actions button{padding:6px 8px;min-width:0}}
+@media(prefers-reduced-motion:reduce){#fg-adc-frame,.fg-adc-dialog,.fg-adc-nav-count,.fg-adc-strip{animation:none!important}}

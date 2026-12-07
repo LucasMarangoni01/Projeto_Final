@@ -53,6 +53,7 @@
     }
     function tocar() {
         const alvo = escolherAlarme(pendentes(painel), silenciados);
+        sinalizarPrioridade();
         if (!somAtivo || !contexto || contexto.state !== 'running' || !alvo || document.hidden) {
             pararAudio();
             return;
@@ -80,7 +81,13 @@
             nosAudio.push(osc);
         });
     }
+    let prioridadeAnterior=false;
+    function sinalizarPrioridade(){
+        const ativo=Boolean(somAtivo && contexto?.state==='running' && escolherAlarme(pendentes(painel),silenciados) && !document.hidden);
+        if(ativo!==prioridadeAnterior){prioridadeAnterior=ativo;document.dispatchEvent(new CustomEvent('flangeguard:operacional-sonoro',{detail:{ativo}}));}
+    }
     function atualizarSom() {
+        sinalizarPrioridade();
         const p = pendentes(painel);
         const alvo = escolherAlarme(p, silenciados);
         let texto = !somAtivo ? 'Desativado — ative o som' :

@@ -56,6 +56,8 @@ document.addEventListener('DOMContentLoaded',()=>{
         
         const device=d.sensores.find(s=>String(s.id)===select.value);
         get('reading').textContent=device?labels[device.comunicacao]+' · Última leitura ADC: '+(device.leitura??'—')+' · '+date(device.ultimaComunicacao):'Nenhum sensor vinculado disponível';
+        get('chart').dataset.faixa=device?.faixa||'';
+        get('reading').dataset.faixa=device?.faixa||'';
         chart(d.historico,device);
         get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')),el('span',s.limiteAviso==null||s.limiteElevado==null?'Limites ADC não configurados':'Normal: 0–'+(s.limiteAviso-1)+' · Atenção: '+s.limiteAviso+'–'+(s.limiteElevado-1)+' · Crítico: '+s.limiteElevado+'–1023'));return row;}));
         get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));if(e.motivo)row.append(el('span','Reclassificação por configuração'));return row;}));

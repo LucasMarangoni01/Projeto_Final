@@ -776,3 +776,12 @@ html[data-theme="light"] .dash [data-visual-state="ADC_CRITICO"] .plant-node-sta
 .dash .plant-flange[data-visual-state="LEITURA_RECENTE"] .plant-status-ring{fill:#58a9e2!important;animation:none!important}
 .dash .dashboard-flange-card[data-visual-state="ADC_ATENCAO"]{animation:none!important;background:rgba(234,179,8,.09)}
 .dash .dashboard-flange-card[data-visual-state="ADC_CRITICO"]{background:rgba(220,38,38,.10)}
+
+/* Ondas de alerta ADC: o estado do backend é a única condição de ativação. */
+.dash .plant-flange[data-visual-state="ADC_CRITICO"] .plant-alert-wave{opacity:1;stroke:#fb7185;animation:alert-ring 2.4s ease-out infinite}
+.dash .plant-flange[data-visual-state="ADC_CRITICO"] .plant-alert-halo{opacity:1;stroke:#fb7185;animation:pulse-red 2.4s ease-in-out infinite}
+.dash .plant-flange[data-visual-state="ADC_CRITICO"] .plant-alert-glyph{opacity:1;animation:none}
+.dash .plant-flange[data-visual-state="ADC_CRITICO"] :is(.plant-node-name,.plant-node-status){fill:#fda4af!important;font-weight:900}
+html[data-theme=light] .dash .plant-flange[data-visual-state="ADC_CRITICO"] :is(.plant-node-name,.plant-node-status){fill:#991b1b!important}
+html[data-theme=light] .dash .dashboard-flange-card[data-visual-state="ADC_CRITICO"]{background:#ffe4e6!important;border-color:#b91c1c!important}
+@media(prefers-reduced-motion:reduce){.dash .plant-flange[data-visual-state="ADC_CRITICO"] :is(.plant-alert-wave,.plant-alert-halo,.plant-alert-glyph){opacity:1;animation:none!important}}
