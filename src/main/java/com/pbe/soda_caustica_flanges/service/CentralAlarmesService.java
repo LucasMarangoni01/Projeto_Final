@@ -9,28 +9,22 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.ArrayList;
 
 @Service
 public class CentralAlarmesService {
     private final UsuarioRepository usuarios;
-    private final FlangeRepository flanges;
     private final IncidenteRepository incidentes;
-    private final TesteEmergenciaRepository testes;
     private final UsuarioAuditoriaService auditoria;
 
-    public CentralAlarmesService(UsuarioRepository usuarios, FlangeRepository flanges,
-            IncidenteRepository incidentes, TesteEmergenciaRepository testes,
+    public CentralAlarmesService(UsuarioRepository usuarios,
+            IncidenteRepository incidentes,
             UsuarioAuditoriaService auditoria) {
         this.usuarios = usuarios;
-        this.flanges = flanges;
         this.incidentes = incidentes;
-        this.testes = testes;
         this.auditoria = auditoria;
     }
 
-    public record Painel(List<AlarmePainelDTO> ativos, List<AlarmePainelDTO> recentes,
-                         List<AlarmePainelDTO> testesAtivos, List<AlarmePainelDTO> testesHistorico) {}
+    public record Painel(List<AlarmePainelDTO> ativos, List<AlarmePainelDTO> recentes) {}
 
     @Transactional(readOnly = true)
     public Painel painel(Authentication auth) {
@@ -43,46 +37,7 @@ public class CentralAlarmesService {
                 ? incidentes.findTop6ByDataHoraIsNotNullOrderByDataHoraDesc()
                 : incidentes.findTop6ByFlange_Unidade_IdAndDataHoraIsNotNullOrderByDataHoraDesc(u.getUnidade().getId());
         return new Painel(ativos.stream().map(AlarmePainelDTO::real).toList(),
-                recentes.stream().map(AlarmePainelDTO::real).toList(),
-                admin ? testes.findByEstadoNotOrderByDetectadoEmDesc(StatusAlarme.NORMALIZADO)
-                        .stream().map(AlarmePainelDTO::teste).toList() : List.of(),
-                admin ? testes.findTop20ByEstadoOrderByDetectadoEmDesc(StatusAlarme.NORMALIZADO)
-                        .stream().map(AlarmePainelDTO::teste).toList() : List.of());
-    }
-
-    @Transactional
-    public AlarmePainelDTO iniciar(Authentication auth, Long flangeId, TesteEmergencia.Tipo tipo,
-            TesteEmergencia.Gravidade gravidade, boolean confirmado) {
-        Usuario u = admin(auth);
-        if (!confirmado || flangeId == null || tipo == null || gravidade == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirme e preencha os dados do teste.");
-        }
-        Flange flange = flanges.findById(flangeId).filter(Flange::isAtivo)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Flange ativa não encontrada."));
-        TesteEmergencia t = testes.saveAndFlush(new TesteEmergencia(flange, tipo, gravidade, u.getEmail(), LocalDateTime.now()));
-        auditar(u, t, "TESTE_EMERGENCIA_INICIADO");
-        return AlarmePainelDTO.teste(t);
-    }
-
-    @Transactional
-    public AlarmePainelDTO transicao(Authentication auth, Long id, String acao) {
-        Usuario u = admin(auth);
-        TesteEmergencia t = testes.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        LocalDateTime agora = LocalDateTime.now();
-        try {
-            switch (acao) {
-                case "reconhecer" -> t.reconhecer(u.getEmail(), agora);
-                case "atender" -> t.atender(u.getEmail(), agora);
-                case "encerrar" -> t.encerrar(u.getEmail(), agora);
-                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-            }
-        } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
-        }
-        testes.saveAndFlush(t);
-        auditar(u, t, "TESTE_EMERGENCIA_" + acao.toUpperCase(java.util.Locale.ROOT));
-        return AlarmePainelDTO.teste(t);
+                recentes.stream().map(AlarmePainelDTO::real).toList());
     }
 
     @Transactional
@@ -122,11 +77,6 @@ public class CentralAlarmesService {
         return i;
     }
 
-    private void auditar(Usuario u, TesteEmergencia t, String acao) {
-        auditoria.registrar(u, u.getEmail(), acao,
-                "Teste #" + t.getId() + " | flange #" + t.getFlangeId() + " | " + t.getTipo() + " | " + t.getGravidade());
-    }
-
     private Usuario usuario(Authentication auth) {
         if (auth == null || !auth.isAuthenticated()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         Usuario u = usuarios.findByEmail(auth.getName())
@@ -137,9 +87,5 @@ public class CentralAlarmesService {
         }
         return u;
     }
-    private Usuario admin(Authentication auth) {
-        Usuario u = usuario(auth);
-        if (u.getRole() != Role.ADMIN) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        return u;
-    }
+
 }

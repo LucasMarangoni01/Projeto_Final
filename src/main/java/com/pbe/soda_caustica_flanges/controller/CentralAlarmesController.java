@@ -19,18 +19,6 @@ public class CentralAlarmesController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.painel(auth));
     }
 
-    public record Inicio(Long flangeId, TesteEmergencia.Tipo tipo, TesteEmergencia.Gravidade gravidade, boolean confirmado) {}
-
-    @PostMapping("/testes")
-    public ResponseEntity<AlarmePainelDTO> iniciar(Authentication auth, @RequestBody Inicio pedido) {
-        return ResponseEntity.ok(service.iniciar(auth, pedido.flangeId(), pedido.tipo(), pedido.gravidade(), pedido.confirmado()));
-    }
-
-    @PostMapping("/testes/{id}/{acao}")
-    public ResponseEntity<AlarmePainelDTO> transicao(Authentication auth, @PathVariable Long id, @PathVariable String acao) {
-        return ResponseEntity.ok(service.transicao(auth, id, acao));
-    }
-
     public record Reconhecimento(String justificativa) {}
 
     @PostMapping("/alarmes/{id}/reconhecer")

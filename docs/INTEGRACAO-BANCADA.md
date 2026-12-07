@@ -62,3 +62,7 @@ O valor bruto do Arduino Uno está na faixa 0–1023 e não é uma concentraçã
 - Para validar no SENAI: iniciar Spring Boot, rodar a ponte COM3, verificar painel e histórico, interromper e aguardar prazo de comunicação, reconectar, conferir persistência ao reiniciar. Testes de faixas devem usar demonstração eletrônica autorizada; não gerar fumaça ou liberar produtos químicos.
 
 A ponte PowerShell tenta reabrir a mesma COM a cada 3 s quando indisponível; Ctrl+C encerra manualmente. Se o Windows atribuir outra porta, reinicie a ponte com a COM correta. Não contorne permissões da instituição.
+
+## Operação somente com dados registrados
+
+A simulação visual e os testes de emergência administrativos foram removidos da interface e suas rotas de escrita foram bloqueadas. O histórico antigo de exercícios permanece isolado no banco para auditoria, sem consulta pela central operacional. As faixas ADC continuam classificações acadêmicas de leituras físicas, não emergências industriais. Os testes automatizados continuam disponíveis para validar o código.

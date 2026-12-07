@@ -1,8 +1,4 @@
-/*
- * FlangeGuard · alertas dinamicos e simulacao visual.
- * O servidor e a unica fonte de estados reais. Simulacoes sao locais,
- * jamais criam incidentes, eventos MQTT ou leituras persistidas.
- */
+/* FlangeGuard · monitoramento de estados persistidos no servidor. */
 (function () {
     'use strict';
 
@@ -23,21 +19,8 @@
                 || a.ordemOriginal - b.ordemOriginal;
         });
     }
-    function simularEstado(tipo) {
-        const estados = {
-            atencao: {codigo:'ATENCAO', rotulo:'SIMULAÇÃO · ATENÇÃO',
-                mensagem:'Cenário fictício de anormalidade para treinamento.', prioridade:45},
-            critico: {codigo:'SUSPEITA', rotulo:'SIMULAÇÃO · SUSPEITA',
-                mensagem:'Suspeita fictícia de vazamento, não confirmada.', prioridade:90},
-            danificada: {codigo:'DANIFICADA', rotulo:'SIMULAÇÃO · DANIFICADA',
-                mensagem:'Dano fictício na flange para treinamento.', prioridade:95},
-            falha: {codigo:'FALHA_SENSOR', rotulo:'SIMULAÇÃO · FALHA',
-                mensagem:'Falha fictícia de comunicação ou sensor.', prioridade:75}
-        };
-        return estados[tipo] || estados.atencao;
-    }
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = {prioridadeOrdenacao, ordenarPorPrioridade, simularEstado, CRITICOS, PROBLEMAS};
+        module.exports = {prioridadeOrdenacao, ordenarPorPrioridade, CRITICOS, PROBLEMAS};
     }
     if (typeof document === 'undefined') return;
 
@@ -54,22 +37,11 @@
     const count = document.getElementById('monitorActiveCount');
     const countTitle = document.getElementById('monitorOverviewTitle');
     const badgeAlertas = document.getElementById('flangeAlertCount');
-    const badgeSimulacao = document.getElementById('flangeSimCount');
     const selectionStatus = document.getElementById('flangeSelectionStatus');
     const banner = document.getElementById('monitorCriticalBanner');
     const bannerTitle = document.getElementById('monitorCriticalTitle');
     const bannerDescription = document.getElementById('monitorCriticalDescription');
     const bannerTag = document.getElementById('monitorCriticalTag');
-    const summary = document.getElementById('monitorSimSummary');
-    const summaryTarget = document.getElementById('monitorSimTarget');
-    const summaryScenario = document.getElementById('monitorSimScenario');
-    const demoEvent = document.getElementById('monitorDemoEvent');
-    const demoDescription = document.getElementById('monitorDemoDescription');
-    const modal = document.getElementById('modalSimulacao');
-    const openButton = document.getElementById('abrirSimulacao');
-    const flangeSelect = document.getElementById('monitorSimFlange');
-    const typeSelect = document.getElementById('monitorSimTipo');
-    const feedback = document.getElementById('monitorSimFeedback');
     const connectionLabel = document.getElementById('monitorConnectionStatus');
 
     const real = new Map();
@@ -85,9 +57,6 @@
     });
 
     let totalReal = Number(board.dataset.alertasReais || 0);
-    let simulacao = null; // {id, nome, tipo, estado}; nunca enviado ao servidor
-    // Exercícios persistidos e ocorrências reais permanecem em coleções distintas.
-    const testesAtivos = new Map();
     let idsReaisCentral = new Set();
     const estadosReaisCentral = new Map();
     let selecionada = null;
@@ -101,20 +70,15 @@
     }
     function estadoEfetivo(id) {
         const atual = real.get(id);
-        // Um exercício nunca substitui uma ocorrência real ativa nem um estado crítico real.
         const central = estadosReaisCentral.get(id);
         if (central || atual?.alertaAtivo || (atual?.prioridade || 0) >= 75) {
             if (!central) return atual;
             return atual && atual.prioridade >= central.prioridade && (atual.alertaAtivo || atual.prioridade >= 75) ? atual : central;
         }
-        const teste = testesAtivos.get(id);
-        if (teste) return teste;
-        if (simulacao?.id === id) return {...simulacao.estado, simulado:true};
         return atual || {codigo:'NORMAL', rotulo:'NORMAL',
             mensagem:'Status não disponível', prioridade:0, alertaAtivo:false};
     }
-    document.addEventListener('flangeguard:testes-atualizados', function (event) {
-        testesAtivos.clear();
+    document.addEventListener('flangeguard:alarmes-atualizados', function (event) {
         estadosReaisCentral.clear();
         for (const a of event.detail.reais || []) {
             if (a.teste || !a.ativo || a.flangeId == null) continue;
@@ -126,17 +90,6 @@
             if (!estadosReaisCentral.has(id) || estadosReaisCentral.get(id).prioridade < prioridade) estadosReaisCentral.set(id,estado);
         }
         idsReaisCentral = new Set(estadosReaisCentral.keys());
-        for (const t of event.detail.testes || []) {
-            if (!t.teste || !t.ativo) continue;
-            const id = String(t.flangeId);
-            const falha = t.tipo === 'FALHA_COMUNICACAO';
-            const estado = {codigo:falha?'FALHA_SENSOR':t.tipo==='VAZAMENTO'?'SUSPEITA':'CRITICO',
-                rotulo:falha?'TESTE · FALHA':t.tipo==='VAZAMENTO'?'TESTE · VAZAMENTO':'TESTE · CRÍTICO',
-                mensagem:'Exercício administrativo · '+t.gravidade+' · '+t.rotuloEstado+'. Não é uma ocorrência real.',
-                prioridade:(falha?65:80)+({MODERADA:1,ALTA:2,CRITICA:3}[t.gravidade]||0),
-                testeEmergencia:true};
-            if (!testesAtivos.has(id) || testesAtivos.get(id).prioridade < estado.prioridade) testesAtivos.set(id,estado);
-        }
         renderizar();
     });
     function nomeFlange(id) {
@@ -148,18 +101,13 @@
         const group = mapaPorId.get(id);
         if (!card || !group) return;
         const codigo = CODIGOS.has(estado.codigo) ? estado.codigo : 'NORMAL';
-        const simulado = Boolean(estado.simulado);
         for (const node of [card, group]) {
             node.dataset.visualState = codigo;
-            node.dataset.simulation = String(simulado);
-            node.dataset.testeEmergencia = String(Boolean(estado.testeEmergencia));
             node.dataset.priority = String(estado.prioridade || 0);
-            node.classList.toggle('is-sim-critical', simulado && CRITICOS.has(codigo));
-            node.classList.toggle('is-sim-warning', simulado && !CRITICOS.has(codigo));
             node.classList.toggle('is-selected', selecionada === id);
             node.setAttribute('aria-pressed', String(selecionada === id));
             node.setAttribute('aria-label', 'Localizar ' + nomeFlange(id) + ': ' + estado.rotulo
-                + (estado.testeEmergencia ? ', TESTE DE EMERGÊNCIA' : simulado ? ', SIMULAÇÃO' : ', dado registrado'));
+                + ', dado registrado');
         }
         const tituloMapa = group.querySelector('.plant-node-status');
         if (tituloMapa) tituloMapa.textContent = estado.rotulo;
@@ -191,7 +139,6 @@
             badgeAlertas.textContent = 'Em alerta: ' + emAlerta;
             badgeAlertas.dataset.hasAlert = String(emAlerta > 0);
         }
-        if (badgeSimulacao) badgeSimulacao.hidden = !simulacao;
         if (count) count.textContent = String(totalReal);
         if (countTitle) countTitle.textContent = totalReal > 0
             ? (totalReal === 1 ? 'Alerta real ativo registrado' : 'Alertas reais ativos registrados')
@@ -202,15 +149,11 @@
         const existeReal = totalReal > 0 || estadosReais.some(item => item.alertaAtivo) || estadosReaisCentral.size > 0;
         const criticoReal = [...estadosReais,...estadosReaisCentral.values()].some(item => CRITICOS.has(item.codigo));
         const somenteFalha = existeReal && !criticoReal;
-        const simCritica = simulacao && CRITICOS.has(simulacao.estado.codigo);
-        const testeCritico = Array.from(testesAtivos.values()).some(t => CRITICOS.has(t.codigo));
-        const temTeste = testesAtivos.size > 0;
         if (banner) {
-            banner.hidden = !(existeReal || simCritica || temTeste);
-            banner.classList.toggle('is-warning', somenteFalha || (!existeReal && temTeste && !testeCritico && !simCritica));
+            banner.hidden = !existeReal;
+            banner.classList.toggle('is-warning', somenteFalha);
         }
         board.classList.toggle('has-real-alert', existeReal && criticoReal);
-        board.classList.toggle('is-sim-critical', Boolean(simCritica || testeCritico) && !existeReal);
 
         if (existeReal) {
             if (bannerTitle) bannerTitle.textContent = criticoReal
@@ -220,15 +163,6 @@
                 ? 'Condição registrada que requer avaliação. Sinais automáticos não comprovam vazamento de soda cáustica.'
                 : 'Verifique o sensor, a comunicação e a ocorrência; não há confirmação de vazamento.';
             if (bannerTag) bannerTag.textContent = 'DADO REGISTRADO';
-        } else if (temTeste) {
-            if (bannerTitle) bannerTitle.textContent = 'TESTE DE EMERGÊNCIA — '+testesAtivos.size+' flange(s)';
-            if (bannerDescription) bannerDescription.textContent = 'Exercício de software registrado separadamente. Nenhum equipamento foi acionado.';
-            if (bannerTag) bannerTag.textContent = 'TESTE';
-        } else if (simCritica) {
-            if (bannerTitle) bannerTitle.textContent = 'SIMULAÇÃO — ' + simulacao.nome;
-            if (bannerDescription) bannerDescription.textContent =
-                simulacao.estado.mensagem + ' Nenhum sensor ou registro real foi alterado.';
-            if (bannerTag) bannerTag.textContent = 'SIMULADO';
         }
     }
     function renderizar() {
@@ -313,52 +247,6 @@
         feed.replaceChildren(fragmento);
     }
 
-    function finalizarSimulacao() {
-        if (!simulacao) return;
-        simulacao = null;
-        if (summary) summary.hidden = true;
-        if (demoEvent) demoEvent.hidden = true;
-        renderizar(); // Retoma exatamente o estado real mais recente.
-    }
-    function iniciarSimulacao() {
-        const id = flangeSelect?.value;
-        if (!id || !cardsPorId.has(id)) return;
-        const realAtual = real.get(id);
-        // Ocorrencia real sempre vence; evita mascarar uma flange ja em alerta.
-        if (testesAtivos.has(id) || idsReaisCentral.has(id) || realAtual?.alertaAtivo || (realAtual?.prioridade || 0) >= 75) {
-            if (feedback) {
-                feedback.hidden = false;
-                feedback.textContent = 'Existe uma condição real importante nesta flange. '
-                    + 'Escolha outra para não ocultar o alerta registrado.';
-            }
-            return;
-        }
-        const tipo = typeSelect?.value || 'atencao';
-        const estado = simularEstado(tipo);
-        simulacao = {id, tipo, estado, nome:nomeFlange(id)};
-        if (summary) summary.hidden = false;
-        if (summaryTarget) summaryTarget.textContent = simulacao.nome;
-        if (summaryScenario) summaryScenario.textContent = estado.mensagem;
-        if (demoEvent) demoEvent.hidden = false;
-        if (demoDescription) demoDescription.textContent = simulacao.nome + ' · '
-            + estado.rotulo + ' · evento local não registrado no banco.';
-        if (modal?.open) modal.close();
-        renderizar();
-        selecionar(id, 'lista');
-        document.getElementById('encerrarSimulacao')?.focus({preventScroll:true});
-    }
-    if (openButton && modal) {
-        openButton.addEventListener('click', function () {
-            if (feedback) feedback.hidden = true;
-            if (typeof modal.showModal === 'function') modal.showModal();
-        });
-        document.getElementById('fecharSimulacao')?.addEventListener('click',() => modal.close());
-        document.getElementById('cancelarSimulacao')?.addEventListener('click',() => modal.close());
-        document.getElementById('iniciarSimulacao')?.addEventListener('click',iniciarSimulacao);
-        modal.addEventListener('click', e => {if (e.target === modal) modal.close();});
-        document.getElementById('encerrarSimulacao')?.addEventListener('click',finalizarSimulacao);
-    }
-
     async function consultarEstados() {
         if (consultando || document.hidden) return;
         consultando = true;
@@ -385,10 +273,6 @@
                     alertaAtivo:Boolean(estado.alertaAtivo)
                 });
             });
-            if (simulacao && recebidos.has(simulacao.id)) {
-                const novo = recebidos.get(simulacao.id);
-                if (novo.alertaAtivo || novo.prioridade >= 75) finalizarSimulacao();
-            }
             // Somente estados das flanges visiveis sao usados; nao inventar
             // flanges novas se o cadastro mudar ate o proximo reload.
             recebidos.forEach((value,id) => real.set(id,value));

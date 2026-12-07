@@ -104,13 +104,13 @@ def validar():
     # Painel de alertas e demonstracao sao visuais e nao persistem incidentes.
     dashboard = (TEMPLATES / "home/index.html").read_text(encoding="utf-8")
     for elemento in ('id="painel-monitoramento"', 'id="monitorEventFeed"',
-                     'id="monitorCriticalBanner"', 'id="abrirSimulacao"',
-                     'id="modalSimulacao"', 'id="encerrarSimulacao"'):
+                     'id="monitorCriticalBanner"'):
         assert elemento in dashboard, f"Controle do painel ausente: {elemento}"
     assert 'dashboard-monitoramento.css' in dashboard
-    assert 'dashboard-simulacao.js' in dashboard
-    assert 'th:if="${ehAdmin and !#lists.isEmpty(flanges)}"' in dashboard
-    js_sim = (STATIC / "dashboard-simulacao.js").read_text(encoding="utf-8")
+    assert 'dashboard-monitoramento.js' in dashboard
+    assert 'id="abrirSimulacao"' not in dashboard
+    assert 'id="caModalTeste"' not in dashboard
+    js_sim = (STATIC / "dashboard-monitoramento.js").read_text(encoding="utf-8")
     assert "fetch('/api/monitoramento/eventos'" in js_sim
     assert "credentials: 'same-origin'" in js_sim
     assert "document.createElement" in js_sim
@@ -136,7 +136,7 @@ def validar():
 
     assert "ordenarPorPrioridade" in js_sim
     assert "selecionar(id, origem)" in js_sim
-    assert "simularEstado" in js_sim
+    assert "simularEstado" not in js_sim
     for animacao in ('@keyframes pulse-red', '@keyframes critical-glow',
                      '@keyframes alert-ring', '@keyframes critical-border-glow'):
         assert animacao in css_sim, f"Animacao ausente: {animacao}"

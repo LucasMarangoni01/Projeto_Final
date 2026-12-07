@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
 <section th:fragment="painel" class="fg-telemetria" data-telemetria-panel aria-label="Telemetria física">
-    <div class="fg-t-head"><div><span class="fg-t-tag">MODO REAL · PROTÓTIPO ACADÊMICO</span><h2>Telemetria Arduino</h2></div>
+    <div class="fg-t-head"><div><span class="fg-t-tag">TELEMETRIA FÍSICA · PROTÓTIPO ACADÊMICO</span><h2>Telemetria Arduino</h2></div>
     <span class="fg-t-status" data-t-status role="status">Consultando dados...</span></div>
     <p class="fg-t-caption">Leituras ADC brutas do dispositivo físico (0–1023), não ppm. Não confirmam vazamento de soda cáustica nem segurança operacional. Sensores compartilhados indicam a área monitorada, não a origem.</p>
     <div class="fg-t-kpis" data-t-kpis></div>
@@ -12,7 +12,7 @@
             <svg class="fg-t-chart" data-t-chart viewBox="0 0 640 180" role="img" aria-label="Histórico ADC"></svg>
             <p class="fg-t-caption">Até 120 amostras recebidas · escala ADC fixa 0–1023.</p>
         </div>
-        <div class="fg-t-box"><div class="fg-t-head"><h3>Eventos de telemetria</h3><button class="fg-t-button" type="button" data-t-sound aria-pressed="false">Som de demonstração: desligado</button></div><div class="fg-t-list" data-t-events></div></div>
+        <div class="fg-t-box"><div class="fg-t-head"><h3>Eventos de telemetria</h3><button class="fg-t-button" type="button" data-t-sound aria-pressed="false">Aviso de leitura: desligado</button></div><div class="fg-t-list" data-t-events></div></div>
     </div>
     <h3 style="margin-top:16px">Sensores e áreas vinculadas</h3><div class="fg-t-list" data-t-devices></div>
 </section>

@@ -1172,7 +1172,6 @@
                         <span class="flange-alert-count" id="flangeAlertCount" role="status"
                               th:attr="data-has-alert=${totalFlangesEmAlerta > 0}"
                               th:text="${'Em alerta: ' + totalFlangesEmAlerta}">Em alerta: 0</span>
-                        <span class="flange-sim-count" id="flangeSimCount" hidden>1 simulação</span>
                         <span class="flange-panel-count"
                               th:text="${'Cadastradas: ' + totalFlanges}">0 flanges</span>
                     </div>
@@ -1252,11 +1251,7 @@
                     <span class="monitor-connection-status" id="monitorConnectionStatus" role="status">
                         Consultando atualizações do monitoramento
                     </span>
-                    <button type="button" class="monitor-sim-button" id="abrirSimulacao"
-                            th:if="${ehAdmin and !#lists.isEmpty(flanges)}"
-                            aria-haspopup="dialog" aria-controls="modalSimulacao">
-                        <span aria-hidden="true">▶</span> Simular flange
-                    </button>
+                    
                     <a class="monitor-history-button" th:href="@{/alertas}">Ver todos os alertas</a>
                 </div>
             </header>
@@ -1278,12 +1273,10 @@
                 <div class="ca-metrics">
                     <div><small>Ocorrências reais ativas</small><strong id="caReais">—</strong></div>
                     <div><small>Aguardando reconhecimento</small><strong id="caPendentes">—</strong></div>
-                    <div><small>Testes ativos</small><strong id="caTestes">—</strong></div>
                     <div><small>Sistema sonoro</small><strong id="caSom" aria-live="polite">Desativado</strong></div>
                 </div>
                 <div class="ca-distribuicao">
                     <div><h4>Ocorrências reais ativas por categoria</h4><div id="caGraficoReais"></div></div>
-                    <div th:if="${ehAdmin}"><h4>Exercícios ativos por categoria</h4><div id="caGraficoTestes"></div></div>
                 </div>
                 <div class="ca-controls">
                     <button type="button" id="caAtivarSom">Ativar som</button>
@@ -1294,13 +1287,6 @@
                 <div class="ca-live" id="caNotificacao" role="status" aria-live="polite"></div>
                 <h4>Ocorrências reais ativas</h4><div class="ca-list" id="caAtivos"></div>
                 <h4>Últimos registros reais</h4><div class="ca-list" id="caHistorico"></div>
-                <div th:if="${ehAdmin}" class="ca-admin">
-                    <div class="ca-header"><div><span class="topbar-eyebrow">ADMIN · AMBIENTE DE TREINAMENTO</span><h4>Teste de emergência</h4></div>
-                    <button type="button" id="caAbrirTeste">Novo teste</button></div>
-                    <p>Eventos de exercício persistidos separadamente. Nenhum comando de hardware, leitura fictícia ou incidente real será gerado.</p>
-                    <h4>Testes em andamento</h4><div id="caTestesAtivos" class="ca-list"></div>
-                    <h4>Histórico de testes</h4><div id="caTestesHistorico" class="ca-list"></div>
-                </div>
             </section>
             <dialog class="monitor-dialog" id="caDetalhes" aria-labelledby="caDetalheTitulo">
                 <h2 id="caDetalheTitulo">Detalhes da ocorrência</h2>
@@ -1309,22 +1295,7 @@
                 <div class="ca-controls" id="caDetalheAcoes"></div>
                 <button type="button" id="caFecharDetalhes">Fechar</button>
             </dialog>
-            <dialog class="monitor-dialog" th:if="${ehAdmin}" id="caModalTeste" aria-labelledby="caTesteTitulo">
-                <h2 id="caTesteTitulo">Teste de emergência · ADMIN</h2>
-                <p>Exercício de software. A ocorrência ficará identificada como TESTE em toda a central.</p>
-                <form id="caFormTeste">
-                    <div class="monitor-dialog-field"><label for="caFlange">Flange ativa</label>
-                    <select id="caFlange" required><option value="">Selecione</option>
-                    <option th:each="flange : ${flanges}" th:value="${flange.id}" th:text="${flange.nomeFlange + ' · ' + flange.localizacao}"></option></select></div>
-                    <div class="monitor-dialog-field"><label for="caTipo">Ocorrência</label>
-                    <select id="caTipo"><option value="VAZAMENTO">Vazamento fictício</option><option value="CRITICO">Condição crítica fictícia</option><option value="FALHA_COMUNICACAO">Falha de comunicação fictícia</option></select></div>
-                    <div class="monitor-dialog-field"><label for="caGravidade">Gravidade</label>
-                    <select id="caGravidade"><option value="MODERADA">Moderada</option><option value="ALTA">Alta</option><option value="CRITICA" selected>Crítica</option></select></div>
-                    <label class="ca-confirm"><input id="caConfirmar" type="checkbox" required> Confirmo que iniciarei um exercício, não uma ocorrência real.</label>
-                    <p id="caTesteErro" role="alert"></p>
-                    <div class="ca-controls"><button type="submit" id="caIniciar">Iniciar teste</button><button type="button" id="caCancelar">Cancelar</button></div>
-                </form>
-            </dialog>
+            
 
             <div class="monitor-board-grid">
                 <div class="monitor-overview" id="monitorOverview">
@@ -1338,20 +1309,13 @@
                     <p>Sem registro de alerta não significa que as flanges estejam seguras.
                         A comunicação dos sensores precisa ser validada.</p>
 
-                    <div class="monitor-sim-summary" id="monitorSimSummary" hidden>
-                        <span class="monitor-sim-stamp">MODO DEMONSTRAÇÃO</span>
-                        <strong id="monitorSimTarget">Flange de demonstração</strong>
-                        <span id="monitorSimScenario">Cenário ilustrativo</span>
-                        <button type="button" class="monitor-sim-stop" id="encerrarSimulacao">
-                            Encerrar simulação
-                        </button>
-                    </div>
+                    
                 </div>
                 <div class="monitor-feed-panel">
                     <div class="monitor-feed-heading">
                         <div>
                             <strong>Últimos alertas registrados</strong>
-                            <small>Até 6 registros reais · não inclui simulações</small>
+                            <small>Até 6 registros reais</small>
                         </div>
                         <a th:href="@{/alertas}">Histórico completo</a>
                     </div>
@@ -1375,49 +1339,12 @@
                             Isso não confirma que o processo esteja seguro.
                         </p>
                     </div>
-                    <div class="monitor-demo-event" id="monitorDemoEvent" hidden>
-                        <span class="monitor-sim-stamp">SIMULAÇÃO LOCAL · NÃO REGISTRADA</span>
-                        <p id="monitorDemoDescription">Cenário de treinamento.</p>
-                    </div>
+                    
                 </div>
             </div>
         </section>
 
-        <dialog class="monitor-dialog" id="modalSimulacao"
-                th:if="${ehAdmin and !#lists.isEmpty(flanges)}"
-                aria-labelledby="monitorDialogTitle" aria-describedby="monitorDialogHelp">
-            <div class="monitor-dialog-top">
-                <span class="monitor-sim-stamp">TREINAMENTO · APENAS VISUAL</span>
-                <button type="button" class="monitor-dialog-close" id="fecharSimulacao"
-                        aria-label="Fechar painel de simulação">×</button>
-            </div>
-            <h2 id="monitorDialogTitle">Simulação de flanges</h2>
-            <p id="monitorDialogHelp">Escolha uma flange e um cenário fictício. Apenas a tela mudará:
-                nenhum incidente será criado, nenhuma leitura será gravada e nenhum sensor será acionado.</p>
-            <div class="monitor-dialog-field">
-                <label for="monitorSimFlange">Flange da simulação</label>
-                <select id="monitorSimFlange" required>
-                    <option th:each="flange : ${flanges}" th:value="${flange.id}"
-                            th:text="${flange.nomeFlange + ' · ' + flange.localizacao}">
-                        FL-001
-                    </option>
-                </select>
-            </div>
-            <div class="monitor-dialog-field">
-                <label for="monitorSimTipo">Cenário ilustrativo</label>
-                <select id="monitorSimTipo">
-                    <option value="atencao">Anormalidade em observação (amarelo)</option>
-                    <option value="critico">Suspeita de vazamento (vermelho pulsante)</option>
-                    <option value="danificada">Flange danificada (vermelho pulsante)</option>
-                    <option value="falha">Falha de sensor ou comunicação (azul/âmbar)</option>
-                </select>
-            </div>
-            <p class="monitor-sim-feedback" id="monitorSimFeedback" role="alert" hidden></p>
-            <div class="monitor-dialog-footer">
-                <button type="button" class="monitor-dialog-cancel" id="cancelarSimulacao">Cancelar</button>
-                <button type="button" class="monitor-dialog-confirm" id="iniciarSimulacao">Iniciar demonstração</button>
-            </div>
-        </dialog>
+        
 
         <section class="dashboard-status-section">
             <div class="dashboard-section-heading">
@@ -1454,7 +1381,7 @@
                     <strong th:if="${leitura.alarmeDisparado}" class="la">ALERTA</strong>
                 </div>
                 <div class="log-row" th:if="${#lists.isEmpty(leiturasRecentes)}">
-                    <span>Não há leituras de hardware persistidas. O cadastro do sensor não significa que ele esteja transmitindo.</span>
+                    <span>Não há leituras térmicas neste histórico. Consulte a telemetria Arduino para leituras ADC.</span>
                 </div>
             </div>
         </section>
@@ -1464,7 +1391,7 @@
         </p>
 
         <p class="dashboard-readonly-note" th:unless="${ehAdmin}">
-            Modo de consulta: os status acima são os valores salvos no banco. A simulação visual está disponível somente para ADMIN.
+            Os dados acima provêm dos registros do sistema e da telemetria física disponível.
         </p>
 
     </div>
@@ -1485,7 +1412,7 @@
         </div>
         <div class="legend-item">
             <div class="leg-circle" style="background:#ef4444;box-shadow:0 0 6px #ef4444;"></div>
-            <span><strong style="color:var(--text-primary)">Vermelho:</strong> crítico, dano registrado, suspeita ou simulação identificada. Não confirma vazamento por si só.</span>
+            <span><strong style="color:var(--text-primary)">Vermelho:</strong> crítico, dano registrado ou suspeita. Não confirma vazamento por si só.</span>
         </div>
         <div class="legend-item">
             <div class="leg-circle" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa;"></div>
@@ -1569,7 +1496,7 @@
 </script>
 
 <script src="/monitoramento-atualizacao.js"></script>
-<script src="/dashboard-simulacao.js"></script>
+<script src="/dashboard-monitoramento.js"></script>
 <script src="/js/central-alarmes.js"></script>
 <script src="/menu.js"></script>
     <script th:src="@{/js/telemetria.js}" defer></script>

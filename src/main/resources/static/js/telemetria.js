@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const select=get('select');
     select?.addEventListener('change',()=>{selected=select.value||null;lastEvent=null;refresh();});
     get('sound')?.addEventListener('click',async()=>{
-        sound=!sound;const btn=get('sound');btn.setAttribute('aria-pressed',String(sound));btn.textContent='Som de demonstração: '+(sound?'ligado':'desligado');
+        sound=!sound;const btn=get('sound');btn.setAttribute('aria-pressed',String(sound));btn.textContent='Aviso de leitura: '+(sound?'ligado':'desligado');
         if(sound){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();}catch(_){sound=false;btn.setAttribute('aria-pressed','false');btn.textContent='Som indisponível';}}
     });
     function chime(){if(!sound||!ctx||ctx.state!=='running')return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=660;g.gain.setValueAtTime(.035,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.22);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.24);}

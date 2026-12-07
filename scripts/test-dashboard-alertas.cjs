@@ -5,14 +5,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const app = require('../src/main/resources/static/dashboard-simulacao.js');
+const app = require('../src/main/resources/static/dashboard-monitoramento.js');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root,
     'src/main/resources/templates/home/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root,
     'src/main/resources/static/dashboard-monitoramento.css'), 'utf8');
 const script = fs.readFileSync(path.join(root,
-    'src/main/resources/static/dashboard-simulacao.js'), 'utf8');
+    'src/main/resources/static/dashboard-monitoramento.js'), 'utf8');
 
 function item(id, codigo, prioridade, ordemOriginal) {
     return {id, ordemOriginal, estado:{codigo, prioridade}};
@@ -29,26 +29,13 @@ test('duas flanges criticas sao priorizadas e mantem ordem estavel', () => {
     assert.deepEqual(app.ordenarPorPrioridade(original).map(x=>x.id),
         ['2','4','3','1']);
 });
-test('dano sem vazamento e uma condicao independente', () => {
-    const dano = app.simularEstado('danificada');
-    assert.equal(dano.codigo,'DANIFICADA');
-    assert.match(dano.rotulo,/SIMULAÇÃO.*DANIFICADA/);
-    assert.ok(dano.prioridade > app.simularEstado('critico').prioridade);
-});
-test('falha de sensor tem sinal diferente de vazamento', () => {
-    const falha = app.simularEstado('falha');
-    assert.equal(falha.codigo,'FALHA_SENSOR');
-    assert.equal(app.CRITICOS.has(falha.codigo),false);
-    assert.equal(app.PROBLEMAS.has(falha.codigo),true);
-});
-test('simulacao e sinalizada e nao possui transporte de escrita', () => {
-    const sim = app.simularEstado('critico');
-    assert.match(sim.rotulo,/SIMULAÇÃO/);
-    assert.equal(sim.codigo,'SUSPEITA');
+test('monitoramento consulta apenas estados reais e nao gera cenarios',()=> {
+    assert.equal(app.simularEstado,undefined);
+    assert.ok(!html.includes('id="abrirSimulacao"'));
+    assert.ok(!html.includes('id="caModalTeste"'));
     assert.ok(script.includes("fetch('/api/monitoramento/eventos'"));
     assert.ok(!script.includes("method:'POST'"));
-    assert.ok(!script.includes("method: 'POST'"));
-    assert.ok(!script.includes('fetch("/api/monitoramento/eventos", {method'));
+    assert.equal(app.CRITICOS.has('FALHA_SENSOR'),false);
 });
 test('mapa e cards tem pontos identificaveis e estado renderizado', () => {
     assert.match(html,/class="plant-flange"/);

@@ -95,7 +95,7 @@ public class SecurityConfig {
                                 "/monitoramento-atualizacao.css",
                                 "/monitoramento-atualizacao.js",
                                 "/dashboard-monitoramento.css",
-                                "/dashboard-simulacao.js",
+                                "/dashboard-monitoramento.js",
                                 "/js/central-alarmes.js",
                                 "/css/central-alarmes.css",
                                 "/analises.js",
@@ -153,7 +153,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/alertas/*/normalizar")
                         .hasRole("ADMIN")
 
-                        .requestMatchers("/api/monitoramento/testes", "/api/monitoramento/testes/**").hasRole("ADMIN")
+                        .requestMatchers("/api/monitoramento/testes", "/api/monitoramento/testes/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/monitoramento/alarmes").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.POST, "/api/monitoramento/alarmes/*/atender", "/api/monitoramento/alarmes/*/reconhecer").hasAnyRole("ADMIN", "USER")
 
