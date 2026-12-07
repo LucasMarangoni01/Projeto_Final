@@ -29,7 +29,7 @@ def main():
         print("pyserial indisponível. Use a ponte PowerShell se permitida pelo SENAI.", file=sys.stderr)
         return 1
     opener = request.build_opener(request.ProxyHandler({}), NoRedirect())
-    url = f"http://127.0.0.1:{args.http_port}/api/bancada/telemetria?codigo={args.sensor}"
+    url = f"http://127.0.0.1:{args.http_port}/api/telemetria/leituras?codigo={args.sensor}"
     try:
         with serial.Serial(args.porta, args.baud, timeout=1) as device:
             device.reset_input_buffer()

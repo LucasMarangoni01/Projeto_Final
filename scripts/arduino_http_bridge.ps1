@@ -24,7 +24,7 @@ $client = [System.Net.Http.HttpClient]::new($handler)
 $client.Timeout = [TimeSpan]::FromSeconds(2)
 $device = [System.IO.Ports.SerialPort]::new($Porta, $Baud, [System.IO.Ports.Parity]::None, 8, [System.IO.Ports.StopBits]::One)
 $device.DtrEnable = $true
-$url = "http://127.0.0.1:${HttpPort}/api/bancada/telemetria?codigo=$Sensor"
+$url = "http://127.0.0.1:${HttpPort}/api/telemetria/leituras?codigo=$Sensor"
 $pending = ""
 $discard = $true
 try {

@@ -10,9 +10,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-class BancadaHttpControllerTest {
+class TelemetriaHttpControllerTest {
     private final TelemetriaBancadaService service = mock(TelemetriaBancadaService.class);
-    private final BancadaHttpController controller = new BancadaHttpController(service, JsonMapper.builder().build());
+    private final TelemetriaHttpController controller = new TelemetriaHttpController(service, JsonMapper.builder().build());
 
     private MockHttpServletRequest request(String ip, String json) {
         MockHttpServletRequest request = new MockHttpServletRequest();

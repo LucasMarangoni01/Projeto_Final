@@ -12,16 +12,16 @@
 
 A ponte tem dependências em `scripts/requirements-arduino.txt` e aceita parâmetros de porta, velocidade serial, código do sensor e broker. Consulte `python scripts/arduino_bridge.py --help`. O firmware deve emitir uma linha numérica por amostra, e o computador deve ter o relógio sincronizado. A credencial é fornecida no ambiente `FG_SENSOR_TOKEN`, nunca incluída no código ou no repositório. O consumidor MQTT do Spring Boot precisa estar habilitado e o broker disponível. Conexões remotas da ponte exigem TLS. Esta opção não constitui uma integração validada para detecção industrial.
 
-## Alternativa HTTP local sem Mosquitto (Arduino Uno)
+## Telemetria FlangeGuard — HTTP local sem Mosquitto (Arduino Uno)
 
 No computador de bancada, habilite em `src/main/resources/application.properties`:
 
 ```properties
 app.mqtt.enabled=false
-app.bancada.http.enabled=true
+app.telemetria.http.enabled=true
 ```
 
-A rota HTTP é desabilitada por padrão. Não exponha a rota por proxy ou na internet.
+A rota HTTP é desabilitada por padrão. Substitua a antiga propriedade `app.bancada.http.enabled` por `app.telemetria.http.enabled`, caso tenha configurado a versão anterior. Não exponha a rota por proxy ou na internet.
 O POST exato de bancada usa a credencial individual do hardware, sem alterar a autenticação
 e o CSRF do restante do site. A validação e o armazenamento de amostras são os mesmos do MQTT.
 Não gera incidentes, não controla atuadores e não confirma a presença de gás ou NaOH.

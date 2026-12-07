@@ -12,13 +12,13 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 
 @RestController
-@ConditionalOnProperty(name = "app.bancada.http.enabled", havingValue = "true")
-public class BancadaHttpController {
-    public static final String ROTA = "/api/bancada/telemetria";
+@ConditionalOnProperty(name = "app.telemetria.http.enabled", havingValue = "true")
+public class TelemetriaHttpController {
+    public static final String ROTA = "/api/telemetria/leituras";
     private final TelemetriaBancadaService bancada;
     private final JsonMapper mapper;
 
-    public BancadaHttpController(TelemetriaBancadaService bancada, JsonMapper mapper) {
+    public TelemetriaHttpController(TelemetriaBancadaService bancada, JsonMapper mapper) {
         this.bancada = bancada;
         this.mapper = mapper;
     }
