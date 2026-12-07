@@ -11,8 +11,9 @@ public class TelemetriaBancadaService {
     private final SensorRepository sensores;
     private final AmostraBancadaRepository amostras;
     private final SensorService credenciais;
-    public TelemetriaBancadaService(SensorRepository sensores, AmostraBancadaRepository amostras, SensorService credenciais) {
-        this.sensores=sensores; this.amostras=amostras; this.credenciais=credenciais;
+    private final EstadoTelemetriaService estados;
+    public TelemetriaBancadaService(SensorRepository sensores, AmostraBancadaRepository amostras, SensorService credenciais, EstadoTelemetriaService estados) {
+        this.sensores=sensores; this.amostras=amostras; this.credenciais=credenciais; this.estados=estados;
     }
     /** Amostra de bancada, nunca diagnóstico químico nem acionamento de alarmes. */
     @Transactional
@@ -32,6 +33,7 @@ public class TelemetriaBancadaService {
         if (amostras.existsBySensor_IdAndCodigoMensagem(sensor.getId(),dados.getIdMensagem())) return false;
         LocalDateTime recebida=LocalDateTime.now();
         amostras.saveAndFlush(new AmostraBancada(sensor,dados.getIdMensagem(),dados.getValorBruto(),dados.getColetadaEmEpochMs(),recebida));
+        estados.registrar(sensor,dados.getValorBruto(),recebida);
         sensor.registrarAmostraBancada(dados.getValorBruto(),recebida);
         return true;
     }

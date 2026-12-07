@@ -1070,6 +1070,7 @@
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <link rel="stylesheet" th:href="@{/css/central-alarmes.css}">
+    <link rel="stylesheet" th:href="@{/css/telemetria.css}">
 </head>
 <body>
 
@@ -1088,7 +1089,7 @@
                     Painel operacional · dados persistidos
                 </div>
                 <div class="dashboard-data-note">
-                    Os status e alertas refletem registros do banco. Sensores cadastrados ou instalados não significam comunicação ativa; sem leitura recente não é possível concluir que a flange esteja segura. Integração com hardware exige MQTT e validação.
+                    Os status e alertas refletem registros do banco. Sensores cadastrados ou instalados não significam comunicação ativa; sem leitura recente não é possível concluir que a flange esteja segura. A telemetria física usa USB/HTTP e não comprova a condição química.
                 </div>
                 <div class="monitoramento-auto" id="monitoramento-auto" th:attr="data-alertas=${totalAlertasAtivos}">
                     <span id="monitoramento-status" aria-live="polite">Consultando novas leituras e alertas...</span>
@@ -1103,6 +1104,7 @@
             </a>
         </div>
 
+        <div th:replace="~{fragments/telemetria :: painel}"></div>
         <div class="body-row">
 
             <div class="map-card">
@@ -1570,5 +1572,6 @@
 <script src="/dashboard-simulacao.js"></script>
 <script src="/js/central-alarmes.js"></script>
 <script src="/menu.js"></script>
+    <script th:src="@{/js/telemetria.js}" defer></script>
 </body>
 </html>

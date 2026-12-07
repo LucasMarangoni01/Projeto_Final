@@ -10,6 +10,7 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" th:href="@{/css/telemetria.css}">
 </head>
 <body>
 
@@ -174,6 +175,15 @@
                     </td>
                     <td><strong data-comunicacao th:text="${comunicacao[sensor.id]}">Comunicação</strong><small data-amostra></small></td>
                     <td class="sensor-actions-cell">
+                        <details th:if="${!sensor.arquivado and sensor.vinculoGerenciavel}">
+                            <summary>Faixas ADC (demonstração)</summary>
+                            <form class="fg-t-config" th:action="@{/sensores/telemetria/{id}(id=${sensor.id})}" method="post">
+                                <label>Atenção <input type="number" name="aviso" min="20" max="1023" th:value="${sensor.telemetriaLimiteAviso}"></label>
+                                <label>Elevada <input type="number" name="elevado" min="20" max="1023" th:value="${sensor.telemetriaLimiteElevado}"></label>
+                                <small>Vazios desativam a classificação. Apenas contagens ADC.</small>
+                                <button class="fg-t-button" type="submit">Salvar faixas</button>
+                            </form>
+                        </details>
                         <a class="sensor-edit-link" th:if="${!sensor.arquivado}" th:href="@{/sensores/editar/{id}(id=${sensor.id})}">Editar</a>
                         <form th:if="${!sensor.arquivado and sensor.flange == null}" th:action="@{/sensores/excluir/{id}(id=${sensor.id})}" method="post" onsubmit="return confirm('Excluir do inventário ativo? O histórico será preservado.');"><input type="hidden" name="confirmado" value="true"><button class="sensor-delete-button" type="submit">Excluir</button></form>
                         <small th:if="${!sensor.arquivado and sensor.flange != null}">Desvincule de todas as flanges antes de excluir</small>
@@ -194,7 +204,7 @@
 
     <div class="sensor-integration-note">
         <span class="sensor-integration-icon">i</span>
-        <p><strong>Sobre as leituras:</strong> esta página mantém somente o inventário; os vínculos são gerenciados na página Flanges. O cadastro ou o status “Instalado” não significa que o dispositivo esteja transmitindo dados. A leitura automática, alarmes reais e integração com CLP/IoT serão habilitados quando o hardware e o protocolo de comunicação forem conectados.</p>
+        <p><strong>Sobre as leituras:</strong> esta página mantém somente o inventário; os vínculos são gerenciados na página Flanges. O cadastro ou o status “Instalado” não significa que o dispositivo esteja transmitindo dados. A telemetria USB/HTTP registra leituras ADC reais. As faixas demonstrativas não diagnosticam vazamento nem acionam alarmes industriais.</p>
     </div>
 </main>
 

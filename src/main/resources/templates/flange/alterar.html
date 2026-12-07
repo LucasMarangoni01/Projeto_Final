@@ -21,6 +21,7 @@
     <link rel="apple-touch-icon" th:href="@{/favicon.svg}">
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/theme.css">
+    <link rel="stylesheet" th:href="@{/css/telemetria.css}">
 </head>
 
 <body>
@@ -164,6 +165,7 @@
                     <small id="sensorGasDisponibilidade" role="status" th:text="${haSensorSelecionavel ? '' : 'Nenhum sensor selecionável no momento.'}"></small><small id="sensorGasConsulta" role="status"></small>
                     <small th:if="${#lists.size(sensoresGasAtuais) > 1}">Há múltiplos vínculos legados. Manter preserva todos; escolher um ou nenhum altera somente os vínculos do inventário.</small>
                     <small id="sensorGasSituacao" role="status"></small>
+                    <small class="fg-t-inline" th:attr="data-telemetria-flange=${flange.id}">Consultando telemetria...</small>
                 </div>
 
                 <div class="form-group">
@@ -221,5 +223,6 @@
 <script th:src="@{/menu.js}"></script>
 <script th:src="@{/flange-form.js(v=20261201-2)}" defer></script>
 
+    <script th:src="@{/js/telemetria.js}" defer></script>
 </body>
 </html>

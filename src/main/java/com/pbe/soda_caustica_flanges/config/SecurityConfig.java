@@ -161,6 +161,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/monitoramento/eventos")
                         .hasAnyRole("ADMIN", "USER")
 
+                        .requestMatchers(HttpMethod.GET, "/api/monitoramento/telemetria").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.GET, "/api/monitoramento/resumo")
                         .hasAnyRole("ADMIN", "USER")
 

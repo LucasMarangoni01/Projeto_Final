@@ -17,6 +17,8 @@ public class AmostraBancada {
     private long coletadaEmEpochMs;
     @Column(name="recebida_em",nullable=false)
     private LocalDateTime recebidaEm;
+    public int getValorBruto(){return valorBruto;}
+    public LocalDateTime getRecebidaEm(){return recebidaEm;}
     protected AmostraBancada() {}
     public AmostraBancada(Sensor sensor, String codigo, int valor, long coletada, LocalDateTime recebida) {
         this.sensor=sensor; this.codigoMensagem=codigo; this.valorBruto=valor;

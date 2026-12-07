@@ -40,7 +40,8 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
     public String getComunicacao() {
         return switch (codigo) {
             case "LEITURA_RECENTE" -> "Online";
-            case "AGUARDANDO_DADOS", "INTEGRACAO_PENDENTE", "LEITURA_DESATUALIZADA", "NAO_INSTALADO" -> "Sem comunicação";
+            case "AGUARDANDO_DADOS" -> "Aguardando dados";
+            case "INTEGRACAO_PENDENTE", "LEITURA_DESATUALIZADA", "NAO_INSTALADO" -> "Sem comunicação";
             case "SEM_SENSOR" -> "Sem sensor";
             default -> "Não confirmada";
         };
@@ -123,7 +124,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
 
         if (semPrimeiraLeitura > 0) {
             return new EstadoComunicacaoSensor(
-                    "AGUARDANDO_DADOS", "SEM COMUNICAÇÃO",
+                    "AGUARDANDO_DADOS", "AGUARDANDO DADOS",
                     semPrimeiraLeitura + " sensor(es) marcado(s) como instalado(s) "
                             + "ainda não enviaram a primeira leitura. A integração do "
                             + "hardware não comprova comunicação.",

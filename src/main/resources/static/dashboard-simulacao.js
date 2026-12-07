@@ -406,10 +406,10 @@
                     if (communication) { communication.hidden = !item.comunicacao; communication.textContent = item.comunicacao || ''; }
                     const reading = mapaPorId.get(String(item.flangeId))?.querySelector('.plant-node-reading');
                     if (reading) {
-                        reading.textContent = item.ultimaTemperatura == null ? 'SEM DADOS' :
+                        reading.textContent = item.valorBruto != null ? 'ADC ' + item.valorBruto : item.ultimaTemperatura == null ? 'SEM DADOS' :
                             Number(item.ultimaTemperatura).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' °C';
                     }
-                    if (equipment) equipment.title = item.ultimaLeituraEm
+                    if (equipment) equipment.title = item.ultimaAmostraEm ? 'Última amostra bruta: ' + new Date(item.ultimaAmostraEm).toLocaleString('pt-BR') : item.ultimaLeituraEm
                         ? 'Última leitura válida: ' + new Date(item.ultimaLeituraEm).toLocaleString('pt-BR') : 'Nenhuma leitura válida';
                 }
                 const totais = {

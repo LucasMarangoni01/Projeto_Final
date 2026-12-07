@@ -27,6 +27,9 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
     @org.springframework.data.jpa.repository.Query("SELECT s FROM Sensor s WHERE LOWER(s.codigoIdentificacao) = LOWER(:codigo)")
     Optional<Sensor> findCodigoParaAlterar(@org.springframework.data.repository.query.Param("codigo") String codigo);
 
+    @org.springframework.data.jpa.repository.Query("SELECT s.id FROM Sensor s WHERE s.arquivadoEm IS NULL AND s.ultimaAmostraBancadaEm < :limite AND (s.telemetriaEstado IS NULL OR s.telemetriaEstado <> 'SEM_COMUNICACAO')")
+    List<Long> candidatosTelemetriaExpirada(@org.springframework.data.repository.query.Param("limite") java.time.LocalDateTime limite);
+
     boolean existsByCodigoIdentificacaoIgnoreCase(String codigoIdentificacao);
 
     boolean existsByCodigoIdentificacaoIgnoreCaseAndIdNot(

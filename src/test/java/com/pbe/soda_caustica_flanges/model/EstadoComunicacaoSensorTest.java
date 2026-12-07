@@ -52,8 +52,8 @@ class EstadoComunicacaoSensorTest {
         EstadoComunicacaoSensor estado = EstadoComunicacaoSensor.avaliar(
                 List.of(instalado), Map.of(), AGORA, 15);
         assertEquals("AGUARDANDO_DADOS", estado.codigo());
-        assertEquals("Sem comunicação", estado.getComunicacao());
-        assertEquals("SEM COMUNICAÇÃO", estado.rotulo());
+        assertEquals("Aguardando dados", estado.getComunicacao());
+        assertEquals("AGUARDANDO DADOS", estado.rotulo());
         assertTrue(estado.mensagem().contains("primeira leitura"));
     }
 
@@ -133,7 +133,7 @@ class EstadoComunicacaoSensorTest {
         Sensor sensor = sensor(13, StatusSensor.INSTALADO);
         sensor.setLimiteTemperaturaAlerta(30.0);
         LeituraSensor recente = leitura(sensor, AGORA);
-        assertEquals("Sem comunicação", EstadoComunicacaoSensor.avaliar(
+        assertEquals("Aguardando dados", EstadoComunicacaoSensor.avaliar(
                 List.of(sensor), Map.of(), AGORA, 15).getComunicacao());
         var primeira = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(13L,recente), AGORA,15);
         assertEquals("Online", primeira.getComunicacao());
@@ -152,7 +152,7 @@ class EstadoComunicacaoSensorTest {
         LeituraSensor registro = leitura(sensor, AGORA);
         for (String origem : List.of("SIMULACAO","HARDWARE","NAO_VERIFICADA")) {
             registro.setOrigem(origem);
-            assertEquals("Sem comunicação",EstadoComunicacaoSensor.avaliar(
+            assertEquals("Aguardando dados",EstadoComunicacaoSensor.avaliar(
                     List.of(sensor), Map.of(14L,registro),AGORA,15).getComunicacao());
         }
         registro.setOrigem("MQTT");
@@ -167,7 +167,7 @@ class EstadoComunicacaoSensorTest {
             sensor.setTipo(tipo);
             var estado = EstadoComunicacaoSensor.avaliar(List.of(sensor), Map.of(), AGORA, 15);
             assertEquals("AGUARDANDO_DADOS", estado.codigo());
-            assertEquals("Sem comunicação", estado.getComunicacao());
+            assertEquals("Aguardando dados", estado.getComunicacao());
             assertEquals("Não avaliado", estado.monitoramento());
         }
     }

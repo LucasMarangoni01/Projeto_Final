@@ -131,6 +131,8 @@ public class MonitoramentoEventosController {
                     .map(s -> ultimaPorSensor.get(s.getId()))
                     .filter(java.util.Objects::nonNull)
                     .max(java.util.Comparator.comparing(LeituraSensor::getRecebidaEm)).orElse(null);
+            Sensor bruto=vinculados.stream().filter(s->s.isVinculoGerenciavel()&&s.getUltimaAmostraBancadaEm()!=null)
+                    .max(java.util.Comparator.comparing(Sensor::getUltimaAmostraBancadaEm)).orElse(null);
             return new InventarioFlange(flange.getId(), vinculados.size(),
                     vinculados.stream().filter(s -> s.getStatus() == StatusSensor.INSTALADO).count(),
                     vinculados.stream().map(Sensor::getTipoDescritivo).distinct().collect(Collectors.joining(", ")),
@@ -144,7 +146,8 @@ public class MonitoramentoEventosController {
                                 + " · " + EstadoComunicacaoSensor.integracao(s);
                     }).collect(Collectors.joining("; ")),
                     ultima == null ? null : ultima.getTemperatura(),
-                    ultima == null ? null : ultima.getRecebidaEm().toString());
+                    ultima == null ? null : ultima.getRecebidaEm().toString(),
+                    bruto==null?null:bruto.getUltimoValorBruto(),bruto==null?null:bruto.getUltimaAmostraBancadaEm().toString());
         }).toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -156,7 +159,7 @@ public class MonitoramentoEventosController {
                 ));
     }
 
-    public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos, String comunicacao, Double ultimaTemperatura, String ultimaLeituraEm) {}
+    public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos, String comunicacao, Double ultimaTemperatura, String ultimaLeituraEm, Integer valorBruto, String ultimaAmostraEm) {}
 
     public record Painel(List<EventoMonitoramentoDTO> eventos, List<Long> idsFlangesEmAlerta, long totalAlertasAtivos,
                          List<EstadoVisualFlangeDTO> estadosFlanges, List<InventarioFlange> inventario, int totalSensores, int totalSensoresInstalados) {

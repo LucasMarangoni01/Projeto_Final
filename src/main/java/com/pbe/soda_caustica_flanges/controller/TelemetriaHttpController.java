@@ -43,6 +43,7 @@ public class TelemetriaHttpController {
             // Não incluir o corpo ou credencial em logs ou respostas.
             return ResponseEntity.badRequest().build();
         }
+        if (dados == null || dados.getValorBruto() == null || dados.getValorBruto() < 0 || dados.getValorBruto() > 1023) return ResponseEntity.badRequest().build();
         try {
             return bancada.receber(codigo, dados)
                     ? ResponseEntity.noContent().build()

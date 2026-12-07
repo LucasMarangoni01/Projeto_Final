@@ -11,6 +11,7 @@
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/theme.css">
     <link rel="stylesheet" th:href="@{/flange.css}">
+    <link rel="stylesheet" th:href="@{/css/telemetria.css}">
 </head>
 <body>
 <div th:replace="~{fragments/menu :: menu}"></div>
@@ -78,6 +79,7 @@
                 </td>
                 <td>
                     <strong th:text="${p.nome_flange}">FL-001</strong>
+                    <small class="fg-t-inline" th:attr="data-telemetria-flange=${p.id}">Consultando telemetria...</small>
                 </td>
                 <td th:text="${p.localizacao}">Local</td>
                 <td th:text="${p.unidade != null ? p.unidade.nome : 'Sem unidade'}">Unidade</td>
@@ -142,5 +144,6 @@
 
 <div th:replace="~{fragments/footer :: footer}"></div>
 <script th:src="@{/menu.js}"></script>
+    <script th:src="@{/js/telemetria.js}" defer></script>
 </body>
 </html>

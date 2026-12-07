@@ -51,3 +51,12 @@ HTTP 204 confirma persistência da amostra; 400 indica dados ou credencial rejei
 origem não local; 404 indica rota indisponível; 409 indica mensagem repetida. Verifique o sensor
 na interface. Ausência de comunicação deve ser refletida após o prazo de 60 segundos.
 O valor bruto do Arduino Uno está na faixa 0–1023 e não é uma concentração em ppm.
+
+## Painel de telemetria física
+
+- Consultas autenticadas a cada 3 s; escopo de unidade e associações múltiplas, sem duplicar sensor.
+- Histórico de até 120 amostras e 20 eventos do sensor selecionado na sessão vigente de credencial. Dados persistidos em MySQL.
+- Eventos de comunicação registrados uma vez por transição; verificação de perda a cada 5 s, prazo de 60 s.
+- Faixas ADC opcionais em Sensores, configuradas por ADMIN; histerese demonstrativa de 20 contagens. Eventos separados dos incidentes industriais e da simulação. Som curto opcional na página, não é sirene de emergência.
+- Mapa usa última contagem ADC e disponibilidade; não identifica a origem física de uma alteração.
+- Para validar no SENAI: iniciar Spring Boot, rodar a ponte COM3, verificar painel e histórico, interromper e aguardar prazo de comunicação, reconectar, conferir persistência ao reiniciar. Testes de faixas devem usar demonstração eletrônica autorizada; não gerar fumaça ou liberar produtos químicos.

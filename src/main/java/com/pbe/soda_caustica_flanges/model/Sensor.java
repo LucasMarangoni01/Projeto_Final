@@ -89,6 +89,23 @@ public class Sensor {
     private LocalDateTime ultimaAmostraBancadaEm;
     @Column(name = "ultimo_valor_bruto")
     private Integer ultimoValorBruto;
+    @Column(name="telemetria_estado",length=30)
+    private String telemetriaEstado;
+    @Column(name="telemetria_faixa",length=30)
+    private String telemetriaFaixa;
+    @Column(name="telemetria_limite_aviso")
+    private Integer telemetriaLimiteAviso;
+    @Column(name="telemetria_limite_elevado")
+    private Integer telemetriaLimiteElevado;
+    public String getTelemetriaEstado(){return telemetriaEstado;}
+    public void setTelemetriaEstado(String estado){telemetriaEstado=estado;}
+    public String getTelemetriaFaixa(){return telemetriaFaixa;}
+    public void setTelemetriaFaixa(String faixa){telemetriaFaixa=faixa;}
+    public Integer getTelemetriaLimiteAviso(){return telemetriaLimiteAviso;}
+    public Integer getTelemetriaLimiteElevado(){return telemetriaLimiteElevado;}
+    public void configurarFaixas(Integer aviso,Integer elevado){
+        telemetriaLimiteAviso=aviso; telemetriaLimiteElevado=elevado; telemetriaFaixa=null;
+    }
     public LocalDateTime getUltimaAmostraBancadaEm() { return ultimaAmostraBancadaEm; }
     public Integer getUltimoValorBruto() { return ultimoValorBruto; }
     public void registrarAmostraBancada(int valor, LocalDateTime recebidaEm) {
@@ -98,6 +115,8 @@ public class Sensor {
     public void limparComunicacaoBancada() {
         ultimoValorBruto = null;
         ultimaAmostraBancadaEm = null;
+        telemetriaEstado = null;
+        telemetriaFaixa = null;
     }
     public boolean temFlangeAtiva() {
         return getFlangesVinculadas().stream().anyMatch(f -> f.isAtivo()

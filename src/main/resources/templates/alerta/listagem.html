@@ -11,11 +11,13 @@
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/theme.css">
     <link rel="stylesheet" th:href="@{/monitoramento-atualizacao.css}">
+    <link rel="stylesheet" th:href="@{/css/telemetria.css}">
 </head>
 <body>
 <div th:replace="~{fragments/menu :: menu}"></div>
 
 <main class="alerts-page">
+    <div th:replace="~{fragments/telemetria :: painel}"></div>
     <header class="alerts-header">
         <div>
             <span class="alerts-eyebrow">MONITORAMENTO · EVENTOS TÉRMICOS</span>
@@ -176,5 +178,6 @@
 
 <script th:src="@{/menu.js}"></script>
 <script th:src="@{/monitoramento-atualizacao.js}"></script>
+    <script th:src="@{/js/telemetria.js}" defer></script>
 </body>
 </html>
