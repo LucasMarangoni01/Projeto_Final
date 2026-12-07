@@ -16,7 +16,11 @@
         const el=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
         let lista=[],mudos=new Set(),stale=false,busy=false,ctx=null,som=false,nodes=[],ultimaChave=null,recebidoEm=0,abrindoAudio=false,operacionalSonoro=false;
         const storageKey='fg-adc-session:'+root.dataset.conta;
-        let preferenciaSom=true;
+        let preferenciaSom=true,emConsulta=new Set();
+        // Permite apenas o atalho deliberado para a página exata. Consome uma vez;
+        // recarregar a página volta a exigir ciência se ainda estiver pendente.
+        const chaveAtalho=storageKey+':consulta';
+        try{const nav=JSON.parse(sessionStorage.getItem(chaveAtalho)||'null');sessionStorage.removeItem(chaveAtalho);if(nav?.destino===location.pathname+location.hash&&Array.isArray(nav.chaves))emConsulta=new Set(nav.chaves);}catch(_){}
         try{const p=JSON.parse(sessionStorage.getItem(storageKey)||'{}');preferenciaSom=p.som!==false;mudos=new Set(Array.isArray(p.mudos)?p.mudos:[]);}catch(_){}
         function salvarPreferencias(){try{sessionStorage.setItem(storageKey,JSON.stringify({som:preferenciaSom,mudos:[...mudos]}));}catch(_){}}
         async function ativarPreferido(){
@@ -34,7 +38,7 @@
             document.querySelectorAll('[data-adc-audio]').forEach(b=>{b.textContent=som&&ctx?.state==='running'?'Desativar som ADC':'Ativar som ADC';b.setAttribute('aria-pressed',String(som&&ctx?.state==='running'));});
             document.querySelectorAll('[data-adc-mute]').forEach(b=>b.disabled=!som||!p.length||stale);
             document.querySelectorAll('[data-t-audio-status]').forEach(n=>n.textContent=msg);
-            $('strip-note').textContent=msg;
+            $('strip-note').textContent=msg+(emConsulta.size&&novosCriticos(lista).length?' · Reconhecimento pendente: abra o alerta.':'');
             $('freshness').textContent=stale?'Dados desatualizados: não é possível confirmar a condição atual.':msg;
         }
         function tocar(){
@@ -42,7 +46,7 @@
             if(ultimaChave!==a.chave)stop();if(nodes.length)return;ultimaChave=a.chave;
             const tones=a.gravidade==='CRITICO'?[620,820,620,820]:[440];
             tones.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),start=ctx.currentTime+.025+i*.34;
-                o.frequency.value=f;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(a.gravidade==='CRITICO'?.035:.022,start+.025);g.gain.linearRampToValueAtTime(0,start+.26);
+                o.frequency.value=f;g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(a.gravidade==='CRITICO' ? .035 : .022,start+.025);g.gain.linearRampToValueAtTime(0,start+.26);
                 o.connect(g);g.connect(ctx.destination);nodes.push(o);o.onended=()=>{nodes=nodes.filter(n=>n!==o);o.disconnect();g.disconnect();};
                 o.start(start);o.stop(start+.28);
             });
@@ -112,8 +116,10 @@
             mudos=new Set([...mudos].filter(k=>keys.has(k)));
             const antes=new Set(lista.filter(a=>a.gravidade==='CRITICO').map(a=>a.chave));
             lista=novos;stale=false;recebidoEm=performance.now();
-            const exige=requerReconhecimento(lista);
-            const novaCritica=lista.some(a=>a.gravidade==='CRITICO'&&!antes.has(a.chave)&&!a.reconhecidoEm);
+            emConsulta=new Set([...emConsulta].filter(k=>keys.has(k)));
+            const exige=novosCriticos(lista).some(a=>a.eventoId!=null&&!emConsulta.has(a.chave));
+            const novaCritica=lista.some(a=>a.gravidade==='CRITICO'&&!antes.has(a.chave)&&!a.reconhecidoEm&&!emConsulta.has(a.chave));
+            if(exige&&dialog.open)dialog.dataset.inicial='true';
             // Uma ocorrência ainda não reconhecida reaparece ao navegar/recarregar.
             // Sem evento persistido não há como reconhecer: o aviso continua visível.
             render();
@@ -132,13 +138,22 @@
         document.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-adc-audio]'))ativarPreferido();});
         document.addEventListener('keydown',()=>ativarPreferido());
         document.addEventListener('click',async e=>{
-            if(e.target.closest('[data-adc-navigate]')){if(dialog.open){dialog.dataset.inicial='false';dialog.close();}return;}
+            const nav=e.target.closest('[data-adc-navigate]');
+            if(nav){
+                const dest=new URL(nav.href,location.href);
+                if(dest.origin===location.origin){
+                    emConsulta=new Set(novosCriticos(lista).map(a=>a.chave));
+                    if(dest.pathname!==location.pathname){try{sessionStorage.setItem(chaveAtalho,JSON.stringify({destino:dest.pathname+dest.hash,chaves:[...emConsulta]}));}catch(_){}}
+                    if(dialog.open){dialog.dataset.inicial='false';dialog.close();}
+                }
+                return;
+            }
             const btn=e.target.closest('[data-adc-audio],[data-adc-mute],[data-adc-open],[data-adc-follow]');if(!btn)return;
             if(btn.hasAttribute('data-adc-audio')){
                 try{if(!som||ctx?.state!=='running'){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();som=ctx.state==='running';}else{som=false;stop();}preferenciaSom=som;}catch(_){som=false;preferenciaSom=false;}
                 salvarPreferencias();status();tocar();
             }else if(btn.hasAttribute('data-adc-mute')){lista.forEach(a=>mudos.add(a.chave));salvarPreferencias();stop();status();}
-            else if(btn.hasAttribute('data-adc-open')){if(!dialog.open){dialog.dataset.inicial=String(!podeFechar());dialog.showModal();}}
+            else if(btn.hasAttribute('data-adc-open')){emConsulta.clear();if(!dialog.open){dialog.dataset.inicial=String(!podeFechar());dialog.showModal();}}
             else if(dialog.open&&podeFechar())dialog.close();
         });
         document.addEventListener('flangeguard:operacional-sonoro',e=>{operacionalSonoro=Boolean(e.detail.ativo);if(operacionalSonoro)stop();status();});
