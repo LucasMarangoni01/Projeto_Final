@@ -21,7 +21,7 @@ app.mqtt.enabled=false
 app.telemetria.http.enabled=true
 ```
 
-A rota HTTP é desabilitada por padrão. Substitua a antiga propriedade `app.bancada.http.enabled` por `app.telemetria.http.enabled`, caso tenha configurado a versão anterior. Não exponha a rota por proxy ou na internet.
+A rota HTTP está habilitada no ambiente local padrão e desabilitada nos perfis prod e vercel. Não utilize esta configuração local em um servidor público. Substitua a antiga propriedade `app.bancada.http.enabled` por `app.telemetria.http.enabled`, caso tenha configurado a versão anterior. Não exponha a rota por proxy ou na internet.
 O POST exato de bancada usa a credencial individual do hardware, sem alterar a autenticação
 e o CSRF do restante do site. A validação e o armazenamento de amostras são os mesmos do MQTT.
 Não gera incidentes, não controla atuadores e não confirma a presença de gás ou NaOH.

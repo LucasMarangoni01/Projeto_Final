@@ -30,6 +30,8 @@ $discard = $true
 try {
     $device.Open()
     $device.DiscardInBuffer()
+    Write-Host "Arduino conectado em $Porta a $Baud baud."
+    Write-Host "Destino: $url"
     Write-Host "Aguardando leituras numericas. Ctrl+C para sair."
     while ($true) {
         $chunk = $device.ReadExisting()
@@ -48,6 +50,7 @@ try {
         }
         if ($pending.Length -gt 128) { $pending = ""; $discard = $true }
         if ($null -eq $value) { continue }
+        Write-Host "Arduino -> leitura bruta: $value"
         $json = @{
             token = $token
             idMensagem = [Guid]::NewGuid().ToString("N")
@@ -63,7 +66,15 @@ try {
                 if ($status -eq 204) {
                     Write-Host "Leitura $value recebida pelo FlangeGuard."
                     $ok = $true
-                } else { Write-Warning "HTTP ${status}: verifique configuracao, sensor e token." }
+                 } else {
+                    switch ($status) {
+                        403 { Write-Warning "HTTP 403: rota HTTP desabilitada ou origem recusada. Confira app.telemetria.http.enabled=true e reinicie o Spring Boot." }
+                        400 { Write-Warning "HTTP 400: amostra recusada. Confira token, sensor instalado e vinculo a flange ativa." }
+                        404 { Write-Warning "HTTP 404: rota nao encontrada. Atualize o projeto e reinicie o Spring Boot." }
+                        409 { Write-Warning "HTTP 409: mensagem duplicada." }
+                        default { Write-Warning "HTTP ${status}: resposta inesperada." }
+                    }
+                }
             } finally { $response.Dispose() }
         } catch { Write-Warning "Servidor local indisponivel. Verifique o Spring Boot." }
         finally { $body.Dispose() }
