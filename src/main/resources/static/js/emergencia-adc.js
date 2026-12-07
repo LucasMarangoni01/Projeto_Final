@@ -13,11 +13,19 @@
         const date=v=>v?new Date(v).toLocaleString('pt-BR'):'Não registrado';
         const el=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
         let lista=[],mudos=new Set(),vistos=new Set(),stale=false,busy=false,ctx=null,som=false,nodes=[],ultimaChave=null;
+        const storageKey='fg-adc-session:'+root.dataset.conta;
+        let preferenciaSom=false;
+        try{const p=JSON.parse(sessionStorage.getItem(storageKey)||'{}');preferenciaSom=p.som===true;mudos=new Set(Array.isArray(p.mudos)?p.mudos:[]);vistos=new Set(Array.isArray(p.vistos)?p.vistos:[]);}catch(_){}
+        function salvarPreferencias(){try{sessionStorage.setItem(storageKey,JSON.stringify({som:preferenciaSom,mudos:[...mudos],vistos:[...vistos]}));}catch(_){}}
+        async function ativarPreferido(){
+            if(!preferenciaSom||som)return;
+            try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')await ctx.resume();som=ctx.state==='running';status();tocar();}catch(_){status();}
+        }
         const panel=Boolean(document.querySelector('[data-telemetria-panel]'));
         function stop(){for(const n of nodes){try{n.stop();}catch(_){}}nodes=[];ultimaChave=null;}
         function status(){
             const p=pendentes(lista,mudos),tem=lista.some(a=>['CRITICO','ATENCAO'].includes(a.gravidade));
-            const msg=stale?'Consulta indisponível · áudio pausado':!som?'Som ADC desativado — ative para ouvir':ctx?.state!=='running'?'Áudio bloqueado pelo navegador — ative novamente':!tem?'Som ADC ativado':!p.length?'Silenciado · alerta visual permanece':'Som ADC ativado · alerta ativo';
+            const msg=stale?'Consulta indisponível · áudio pausado':!som?(preferenciaSom?'Som ADC aguardando permissão do navegador':'Som ADC desativado — ative para ouvir'):ctx?.state!=='running'?'Áudio bloqueado pelo navegador — ative novamente':!tem?'Som ADC ativado':!p.length?'Silenciado · alerta visual permanece':'Som ADC ativado · alerta ativo';
             document.querySelectorAll('[data-adc-audio]').forEach(b=>{b.textContent=som&&ctx?.state==='running'?'Desativar som ADC':'Ativar som ADC';b.setAttribute('aria-pressed',String(som&&ctx?.state==='running'));});
             document.querySelectorAll('[data-adc-mute]').forEach(b=>b.disabled=!som||!p.length||stale);
             document.querySelectorAll('[data-t-audio-status]').forEach(n=>n.textContent=msg);
@@ -82,8 +90,7 @@
             const novos=ativos(valores);const keys=new Set(novos.map(a=>a.chave));
             mudos=new Set([...mudos].filter(k=>keys.has(k)));vistos=new Set([...vistos].filter(k=>keys.has(k)));
             const abrir=novosCriticos(novos,vistos).length>0;lista=novos;stale=false;
-            lista.filter(a=>a.gravidade==='CRITICO').forEach(a=>vistos.add(a.chave));
-            render();if(abrir&&!document.hidden&&!dialog.open){dialog.showModal();}tocar();
+            render();if(abrir&&!document.hidden){if(!dialog.open)dialog.showModal();lista.filter(a=>a.gravidade==='CRITICO').forEach(a=>vistos.add(a.chave));}salvarPreferencias();tocar();
         }
         function falha(){stale=true;stop();render();}
         async function consultar(){
@@ -92,12 +99,15 @@
                 if(!res.ok)throw Error('consulta');const dados=await res.json();if(!Array.isArray(dados))throw Error('resposta');receber(dados);
             }catch(_){falha();}finally{busy=false;}
         }
+        document.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-adc-audio]'))ativarPreferido();});
+        document.addEventListener('keydown',()=>ativarPreferido());
         document.addEventListener('click',async e=>{
+            if(e.target.closest('[data-adc-navigate]')){if(dialog.open)dialog.close();return;}
             const btn=e.target.closest('[data-adc-audio],[data-adc-mute],[data-adc-open],[data-adc-follow]');if(!btn)return;
             if(btn.hasAttribute('data-adc-audio')){
-                try{if(!som||ctx?.state!=='running'){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();som=ctx.state==='running';}else{som=false;stop();}}catch(_){som=false;}
-                status();tocar();
-            }else if(btn.hasAttribute('data-adc-mute')){lista.forEach(a=>mudos.add(a.chave));stop();status();}
+                try{if(!som||ctx?.state!=='running'){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();som=ctx.state==='running';}else{som=false;stop();}preferenciaSom=som;}catch(_){som=false;preferenciaSom=false;}
+                salvarPreferencias();status();tocar();
+            }else if(btn.hasAttribute('data-adc-mute')){lista.forEach(a=>mudos.add(a.chave));salvarPreferencias();stop();status();}
             else if(btn.hasAttribute('data-adc-open')){if(!dialog.open)dialog.showModal();}
             else if(dialog.open)dialog.close();
         });
@@ -105,7 +115,7 @@
         // Dashboard e Alertas já fazem a consulta a cada 3 s; as demais páginas usam o resumo.
         if(!panel){consultar();setInterval(consultar,3000);}
         else setTimeout(()=>{if(!lista.length&&!stale)consultar();},4000);
-        setInterval(tocar,2600);
+        status();ativarPreferido();setInterval(tocar,2600);
         document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else consultar();});
         window.addEventListener('pagehide',stop);
     });

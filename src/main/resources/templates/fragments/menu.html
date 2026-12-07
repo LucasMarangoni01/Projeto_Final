@@ -184,7 +184,7 @@
     </div>
 
     <link rel="stylesheet" th:href="@{/css/emergencia-adc.css}">
-    <section id="fg-adc-global" aria-label="Avisos de telemetria" th:attr="data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName}">
+    <section id="fg-adc-global" aria-label="Avisos de telemetria" th:attr="data-csrf=${_csrf.token},data-csrf-header=${_csrf.headerName},data-conta=${usuarioLogado.id}">
         <aside id="fg-adc-strip" hidden class="fg-adc-strip" aria-live="polite">
             <div><strong id="fg-adc-strip-title"></strong><p id="fg-adc-strip-note"></p></div>
             <div class="fg-adc-actions">
@@ -205,8 +205,8 @@
             <div class="fg-adc-actions">
                 <button type="button" data-adc-audio>Ativar som ADC</button>
                 <button type="button" data-adc-mute disabled>Silenciar alarme</button>
-                <a th:href="@{/#mapa-monitoramento}">Visualizar flanges</a>
-                <a th:href="@{/alertas#telemetria-arduino}">Consultar detalhes</a>
+                <a data-adc-navigate th:href="@{/#mapa-monitoramento}">Visualizar flanges</a>
+                <a data-adc-navigate th:href="@{/alertas#telemetria-arduino}">Consultar detalhes</a>
                 <button type="button" data-adc-follow>Acompanhar na página</button>
             </div>
             <p class="fg-adc-help">Reconhecer ou silenciar não encerra a condição. Acompanhe a próxima leitura e a avaliação da equipe. Este protótipo não substitui os sistemas de segurança certificados.</p>
