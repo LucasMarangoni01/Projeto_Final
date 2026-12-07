@@ -11,3 +11,43 @@
 ## Ponte USB serial (bancada educacional)
 
 A ponte tem dependências em `scripts/requirements-arduino.txt` e aceita parâmetros de porta, velocidade serial, código do sensor e broker. Consulte `python scripts/arduino_bridge.py --help`. O firmware deve emitir uma linha numérica por amostra, e o computador deve ter o relógio sincronizado. A credencial é fornecida no ambiente `FG_SENSOR_TOKEN`, nunca incluída no código ou no repositório. O consumidor MQTT do Spring Boot precisa estar habilitado e o broker disponível. Conexões remotas da ponte exigem TLS. Esta opção não constitui uma integração validada para detecção industrial.
+
+## Alternativa HTTP local sem Mosquitto (Arduino Uno)
+
+No computador de bancada, habilite em `src/main/resources/application.properties`:
+
+```properties
+app.mqtt.enabled=false
+app.bancada.http.enabled=true
+```
+
+A rota HTTP é desabilitada por padrão. Não exponha a rota por proxy ou na internet.
+O POST exato de bancada usa a credencial individual do hardware, sem alterar a autenticação
+e o CSRF do restante do site. A validação e o armazenamento de amostras são os mesmos do MQTT.
+Não gera incidentes, não controla atuadores e não confirma a presença de gás ou NaOH.
+
+1. Inicie o Spring Boot e mantenha o Arduino conectado por USB.
+2. No sistema, associe o sensor a uma flange ativa e gere uma credencial em Configurar comunicação.
+3. No Arduino IDE, confirme a COM e o baud (9600); o firmware deve usar `Serial.println(leitura);`.
+   Feche o Monitor Serial antes de iniciar a ponte.
+4. Na raiz do projeto, caso a execução de scripts seja permitida, use Windows PowerShell:
+
+```powershell
+.\scripts\arduino_http_bridge.ps1 -Porta COM3 -Sensor SENSOR-0001
+```
+
+Alternativa, se Python e pyserial já estiverem disponíveis:
+
+```powershell
+python scripts/arduino_http_bridge.py --porta COM3 --sensor SENSOR-0001
+```
+
+Troque COM3 pela porta real. A porta HTTP padrão é 80; use -HttpPort ou --http-port se diferente.
+A ponte solicita o token sem exibi-lo se FG_SENSOR_TOKEN não estiver configurado.
+Não inclua credenciais no firmware, Git ou mensagens. Se scripts estiverem bloqueados por política
+institucional, solicite autorização ao instrutor/TI; não contorne as restrições.
+
+HTTP 204 confirma persistência da amostra; 400 indica dados ou credencial rejeitados; 403 indica
+origem não local; 404 indica rota indisponível; 409 indica mensagem repetida. Verifique o sensor
+na interface. Ausência de comunicação deve ser refletida após o prazo de 60 segundos.
+O valor bruto do Arduino Uno está na faixa 0–1023 e não é uma concentração em ppm.
