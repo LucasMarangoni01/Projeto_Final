@@ -410,6 +410,43 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(valida.getId(), registros.getFirst().getId());
     }
 
+    @Autowired private com.pbe.soda_caustica_flanges.service.EstadoTelemetriaService estadosAdc;
+
+    @Test
+    void faixasPadraoPersonalizadasERestauradasPersistemNoMySql(){
+        Sensor sensor=new Sensor();
+        sensor.setTipo(TipoSensor.INVENTARIO_GENERICO);
+        sensor.setCodigoIdentificacao("SENSOR-TESTE-FAIXAS");
+        Long id=sensores.saveAndFlush(sensor).getId();
+        em.clear();
+        Sensor padrao=sensores.findById(id).orElseThrow();
+        assertEquals(350,padrao.getTelemetriaLimiteAviso());
+        assertEquals(650,padrao.getTelemetriaLimiteElevado());
+        estadosAdc.configurar(id,200,500);
+        em.flush();em.clear();
+        estadosAdc.inicializarPadroes();
+        em.flush();em.clear();
+        Sensor personalizado=sensores.findById(id).orElseThrow();
+        assertEquals(200,personalizado.getTelemetriaLimiteAviso());
+        assertEquals(500,personalizado.getTelemetriaLimiteElevado());
+        assertThrows(IllegalArgumentException.class,()->personalizado.configurarFaixas(500,500));
+        estadosAdc.restaurar(id);
+        em.flush();em.clear();
+        Sensor restaurado=sensores.findById(id).orElseThrow();
+        assertEquals(350,restaurado.getTelemetriaLimiteAviso());
+        assertEquals(650,restaurado.getTelemetriaLimiteElevado());
+        // Simula apenas no banco descartável uma instalação anterior à configuração.
+        em.createQuery("UPDATE Sensor s SET s.telemetriaLimiteAviso=NULL, s.telemetriaLimiteElevado=NULL WHERE s.id=:id")
+          .setParameter("id",id).executeUpdate();
+        em.clear();
+        estadosAdc.inicializarPadroes();
+        em.flush();em.clear();
+        Sensor migrado=sensores.findById(id).orElseThrow();
+        assertEquals(350,migrado.getTelemetriaLimiteAviso());
+        assertEquals(650,migrado.getTelemetriaLimiteElevado());
+        assertNull(migrado.getUltimaAmostraBancadaEm());
+    }
+
     private Flange criarFlange(Unidade unidade, String nome) {
         Flange flange = new Flange();
         flange.setNomeFlange(nome);
