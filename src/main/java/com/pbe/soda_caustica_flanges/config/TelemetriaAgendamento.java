@@ -11,6 +11,10 @@ import org.springframework.scheduling.annotation.Scheduled;
 public class TelemetriaAgendamento {
     private final EstadoTelemetriaService estados;
     public TelemetriaAgendamento(EstadoTelemetriaService estados){this.estados=estados;}
+    @org.springframework.context.annotation.Bean
+    org.springframework.boot.ApplicationRunner inicializarFaixasAdc(){
+        return args -> estados.inicializarPadroes();
+    }
     @Scheduled(fixedDelay=5000,initialDelay=5000)
     public void verificar(){estados.verificarPerdas();}
 }

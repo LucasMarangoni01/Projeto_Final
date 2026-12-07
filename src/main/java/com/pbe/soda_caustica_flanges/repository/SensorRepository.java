@@ -30,6 +30,9 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
     @org.springframework.data.jpa.repository.Query("SELECT s.id FROM Sensor s WHERE s.arquivadoEm IS NULL AND s.ultimaAmostraBancadaEm < :limite AND (s.telemetriaEstado IS NULL OR s.telemetriaEstado <> 'SEM_COMUNICACAO')")
     List<Long> candidatosTelemetriaExpirada(@org.springframework.data.repository.query.Param("limite") java.time.LocalDateTime limite);
 
+    @org.springframework.data.jpa.repository.Query("SELECT s.id FROM Sensor s WHERE s.arquivadoEm IS NULL AND s.tipo IN :tipos AND (s.telemetriaLimiteAviso IS NULL OR s.telemetriaLimiteElevado IS NULL OR s.telemetriaLimiteAviso < 20 OR s.telemetriaLimiteElevado > 1023 OR s.telemetriaLimiteElevado - s.telemetriaLimiteAviso <= 20) ORDER BY s.id")
+    List<Long> idsSemFaixasValidas(@org.springframework.data.repository.query.Param("tipos") List<com.pbe.soda_caustica_flanges.model.TipoSensor> tipos);
+
     boolean existsByCodigoIdentificacaoIgnoreCase(String codigoIdentificacao);
 
     boolean existsByCodigoIdentificacaoIgnoreCaseAndIdNot(

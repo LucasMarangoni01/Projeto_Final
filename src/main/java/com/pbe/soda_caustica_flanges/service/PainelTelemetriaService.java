@@ -47,7 +47,7 @@ public class PainelTelemetriaService {
                 historico.add(new Amostra(a.getValorBruto(),a.getRecebidaEm().toString()));
             Collections.reverse(historico);
             for(EventoTelemetria e:eventos.findTop20BySensor_IdAndOcorridoEmGreaterThanEqualOrderByIdDesc(escolhido.getId(),inicio))
-                recentes.add(new Evento(e.getId(),e.getTipo(),e.getOcorridoEm().toString(),e.getValorBruto()));
+                recentes.add(new Evento(e.getId(),e.getTipo(),e.getOcorridoEm().toString(),e.getValorBruto(),e.getMotivo()));
         }
         List<Alerta> alertas=new ArrayList<>();
         for(Sensor s:dispositivos){
@@ -63,21 +63,23 @@ public class PainelTelemetriaService {
             if(atual!=null){
                 String chave=ultimo==null?"sensor:"+s.getId()+":"+atual:"evento:"+ultimo.getId();
                 alertas.add(new Alerta(chave,d.codigo(),d.flanges(),gravidade(atual),"ATIVO",d.leitura(),
-                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual),d.ultimaComunicacao()));
+                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)+(ultimo==null?"":motivo(ultimo)),d.ultimaComunicacao()));
             }
             for(EventoTelemetria e:transicoes){
                 String tipo=e.getTipo();
                 if(!tipo.startsWith("FAIXA_")&&!tipo.equals("COMUNICACAO_INTERROMPIDA")&&!tipo.equals("COMUNICACAO_RESTABELECIDA"))continue;
                 if(atual!=null&&ultimo!=null&&Objects.equals(ultimo.getId(),e.getId()))continue;
                 String situacao;
-                if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")||tipo.equals("COMUNICACAO_RESTABELECIDA"))situacao="RESOLUCAO_REGISTRADA";
+                if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")&&e.getMotivo()!=null)situacao="RECLASSIFICADO";
+                else if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")||tipo.equals("COMUNICACAO_RESTABELECIDA"))situacao="RESOLUCAO_REGISTRADA";
                 else if(tipo.equals("FAIXA_ATENCAO")||tipo.equals("FAIXA_ELEVADA")){
                     boolean retorno=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("FAIXA_ABAIXO_DO_LIMITE"));
                     boolean alterada=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&(n.getTipo().equals("FAIXA_ATENCAO")||n.getTipo().equals("FAIXA_ELEVADA")));
-                    situacao=retorno?"RESOLVIDO":alterada?"FAIXA_ALTERADA":"HISTORICO_SEM_CONFIRMACAO";
+                    boolean retornoConfiguracao=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("FAIXA_ABAIXO_DO_LIMITE")&&n.getMotivo()!=null);
+                    situacao=retornoConfiguracao?"RECLASSIFICADO":retorno?"RESOLVIDO":alterada?"FAIXA_ALTERADA":"HISTORICO_SEM_CONFIRMACAO";
                 }else if(tipo.equals("COMUNICACAO_INTERROMPIDA")&&transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("COMUNICACAO_RESTABELECIDA")))situacao="RESOLVIDO";
                 else situacao="HISTORICO";
-                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo),null));
+                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)+motivo(e),null));
             }
         }
         alertas.sort(Comparator.comparing((Alerta a)->!"ATIVO".equals(a.situacao()))
@@ -89,6 +91,9 @@ public class PainelTelemetriaService {
                 (int)dados.stream().filter(d->d.comunicacao().equals("AGUARDANDO_DADOS")).count(),
                 (int)dados.stream().filter(d->d.comunicacao().equals("SEM_COMUNICACAO")).count(),monitoradas.size(),ids.size()-comSensor.size(),
                 historico,recentes,escolhido==null?null:escolhido.getId(),alertas);
+    }
+    private static String motivo(EventoTelemetria evento){
+        return evento.getMotivo()==null?"":" Reclassificação da última amostra por configuração; não representa uma nova leitura.";
     }
     private static String gravidade(String tipo){
         return switch(tipo){case "FAIXA_ELEVADA"->"CRITICO";case "FAIXA_ATENCAO"->"ATENCAO";case "COMUNICACAO_INTERROMPIDA"->"SEM_COMUNICACAO";default->"INFORMATIVO";};

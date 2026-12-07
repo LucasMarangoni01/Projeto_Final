@@ -23,13 +23,14 @@ public class EstadoTelemetriaService {
     }
     // Faixas de contagens ADC apenas para demonstração, sem inferência de gás ou segurança.
     public static String faixa(String anterior,Integer aviso,Integer elevado,int valor){
-        if(aviso==null || elevado==null)return "NAO_CONFIGURADO";
-        if(valor>=elevado || ("ELEVADA".equals(anterior)&&valor>=elevado-20))return "ELEVADA";
-        if(valor>=aviso || (("ATENCAO".equals(anterior)||"ELEVADA".equals(anterior))&&valor>=aviso-20))return "ATENCAO";
+        if(!FaixasAdc.validas(aviso,elevado))return "NAO_CONFIGURADO";
+        if(valor>=elevado || ("ELEVADA".equals(anterior)&&valor>=elevado-FaixasAdc.HISTERESE))return "ELEVADA";
+        if(valor>=aviso || (("ATENCAO".equals(anterior)||"ELEVADA".equals(anterior))&&valor>=aviso-FaixasAdc.HISTERESE))return "ATENCAO";
         return "ABAIXO_DO_LIMITE";
     }
     // Chamado dentro da transação que mantém lock do sensor.
     public void registrar(Sensor s,int valor,LocalDateTime agora){
+        s.inicializarFaixasAdc();
         String anterior=comunicacao(s,agora);
         if("SEM_COMUNICACAO".equals(anterior) && !"SEM_COMUNICACAO".equals(s.getTelemetriaEstado()))
             registrarEvento(s,"COMUNICACAO_INTERROMPIDA",agora,null);
@@ -60,10 +61,40 @@ public class EstadoTelemetriaService {
     }
     @Transactional
     public void configurar(Long id,Integer aviso,Integer elevado){
-        if((aviso==null)!=(elevado==null) || (aviso!=null && (aviso<20 || aviso>1023 || elevado<20 || elevado>1023 || elevado-aviso<21)))
-            throw new IllegalArgumentException("Informe dois limites ADC entre 20 e 1023, separados por pelo menos 21, ou deixe ambos vazios.");
+        FaixasAdc.validar(aviso,elevado);
         Sensor s=sensores.findParaAlterar(id).orElseThrow(()->new IllegalArgumentException("Sensor não encontrado."));
         if(s.isArquivado()||!s.isVinculoGerenciavel())throw new IllegalArgumentException("Sensor indisponível.");
+        aplicarConfiguracao(s,aviso,elevado,LocalDateTime.now(),"CONFIGURACAO");
+    }
+    @Transactional
+    public void restaurar(Long id){
+        configurar(id,FaixasAdc.ATENCAO_PADRAO,FaixasAdc.CRITICO_PADRAO);
+    }
+    @Transactional
+    public void inicializarPadroes(){
+        var tipos=java.util.List.of(TipoSensor.DETECCAO_GAS,TipoSensor.INVENTARIO_GENERICO);
+        LocalDateTime agora=LocalDateTime.now();
+        for(Long id:sensores.idsSemFaixasValidas(tipos)){
+            Sensor s=sensores.findParaAlterar(id).orElse(null);
+            if(s!=null && !s.isArquivado() && s.isVinculoGerenciavel() && !s.possuiFaixasValidas())
+                aplicarConfiguracao(s,FaixasAdc.ATENCAO_PADRAO,FaixasAdc.CRITICO_PADRAO,agora,"PADRAO_INICIAL");
+        }
+    }
+    private void aplicarConfiguracao(Sensor s,int aviso,int elevado,LocalDateTime agora,String motivo){
+        if(Objects.equals(s.getTelemetriaLimiteAviso(),aviso)&&Objects.equals(s.getTelemetriaLimiteElevado(),elevado))return;
+        String anterior=s.getTelemetriaFaixa();
         s.configurarFaixas(aviso,elevado);
+        // A configuração não é uma amostra: não cria leituras nem altera o horário de comunicação.
+        if(!"CONECTADO".equals(comunicacao(s,agora)) || s.getUltimoValorBruto()<FaixasAdc.MINIMO
+                || s.getUltimoValorBruto()>FaixasAdc.MAXIMO){
+            s.setTelemetriaFaixa(null);
+            return;
+        }
+        String nova=faixa(null,aviso,elevado,s.getUltimoValorBruto());
+        if(!Objects.equals(anterior,nova) &&
+                (!"ABAIXO_DO_LIMITE".equals(nova)||"ATENCAO".equals(anterior)||"ELEVADA".equals(anterior))){
+            eventos.save(new EventoTelemetria(s,"FAIXA_"+nova,agora,s.getUltimoValorBruto(),motivo));
+        }
+        s.setTelemetriaFaixa(nova);
     }
 }

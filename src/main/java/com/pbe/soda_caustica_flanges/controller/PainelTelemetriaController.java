@@ -33,8 +33,14 @@ public class PainelTelemetriaController {
     }
     @PostMapping("/sensores/telemetria/{id}")
     public String configurar(@PathVariable Long id,@RequestParam(required=false) Integer aviso,@RequestParam(required=false) Integer elevado,RedirectAttributes ra){
-        try{estados.configurar(id,aviso,elevado);ra.addAttribute("sucesso","Faixas demonstrativas atualizadas.");}
-        catch(IllegalArgumentException e){ra.addAttribute("erro",e.getMessage());}
+        try{estados.configurar(id,aviso,elevado);ra.addFlashAttribute("sucessoOperacao","Faixas ADC atualizadas.");}
+        catch(IllegalArgumentException e){ra.addFlashAttribute("erroOperacao",e.getMessage());}
+        return "redirect:/sensores";
+    }
+    @PostMapping("/sensores/telemetria/{id}/restaurar")
+    public String restaurar(@PathVariable Long id,RedirectAttributes ra){
+        try{estados.restaurar(id);ra.addFlashAttribute("sucessoOperacao","Valores padrão restaurados.");}
+        catch(IllegalArgumentException e){ra.addFlashAttribute("erroOperacao",e.getMessage());}
         return "redirect:/sensores";
     }
 }

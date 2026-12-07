@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         host.replaceChildren(...list.map(a=>{
             const row=el('article',null,'fg-t-alert');row.dataset.gravidade=a.gravidade;row.dataset.ativo=String(a.situacao==='ATIVO');
             row.append(el('strong',a.codigo+' · '+({CRITICO:'ADC crítico',ATENCAO:'ADC atenção',SEM_COMUNICACAO:'Sem comunicação',INFORMATIVO:'Informativo'}[a.gravidade]||a.gravidade)),
-                el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',RESOLVIDO:'RESOLVIDO',FAIXA_ALTERADA:'FAIXA ALTERADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
+                el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',RESOLVIDO:'RESOLVIDO',RECLASSIFICADO:'RECLASSIFICADO POR CONFIGURAÇÃO',FAIXA_ALTERADA:'FAIXA ALTERADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
                 el('span','Área: '+a.flanges.map(f=>f.nome).join(', ')),
                 el('span',(a.gravidade==='SEM_COMUNICACAO'?'Último ADC: ':'ADC: ')+(a.valor??'—')+' · '+date(a.horario)),
                 el('p',a.descricao));if(a.situacao==='ATIVO')row.append(el('span','Última comunicação: '+date(a.ultimaComunicacao)));return row;
@@ -47,11 +47,18 @@ document.addEventListener('DOMContentLoaded',()=>{
         const changed=active.some(a=>!previous.has(a.chave));previous=keys;
         if(!pending().length)stopAudio();audioStatus();if(changed)chime();
     }
-    function chart(samples){
+    function chart(samples,device){
         const svg=get('chart');if(!svg)return;
         const ns='http://www.w3.org/2000/svg',node=(tag,attrs,txt)=>{const e=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);if(txt)e.textContent=txt;return e;};
         svg.replaceChildren();
         [0,256,512,768,1023].forEach(v=>{const y=155-v/1023*140;svg.append(node('line',{x1:45,x2:625,y1:y,y2:y,stroke:'currentColor',opacity:'.15'}),node('text',{x:39,y:y+4,'text-anchor':'end','font-size':10,fill:'currentColor'},String(v)));});
+        if(device&&Number.isInteger(device.limiteAviso)&&Number.isInteger(device.limiteElevado)){
+            for(const [limite,cor,rotulo] of [[device.limiteAviso,'#d6a326','Atenção'],[device.limiteElevado,'#ef4444','Crítico']]){
+                const y=155-limite/1023*140;
+                svg.append(node('line',{x1:45,x2:625,y1:y,y2:y,stroke:cor,'stroke-dasharray':'5 4','stroke-width':1.5}),
+                    node('text',{x:620,y:y-3,'text-anchor':'end','font-size':10,fill:cor},rotulo+' '+limite));
+            }
+        }
         if(!samples.length){svg.append(node('text',{x:335,y:85,'text-anchor':'middle',fill:'currentColor','font-size':14},'Nenhuma amostra nesta sessão'));return;}
         const pts=samples.map((a,i)=>[45+(samples.length===1?290:i/(samples.length-1)*580),155-a.valor/1023*140]);
         svg.append(node('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#38a5ec','stroke-width':2.5}));
@@ -72,9 +79,9 @@ document.addEventListener('DOMContentLoaded',()=>{
         
         const device=d.sensores.find(s=>String(s.id)===select.value);
         get('reading').textContent=device?labels[device.comunicacao]+' · Última leitura ADC: '+(device.leitura??'—')+' · '+date(device.ultimaComunicacao):'Nenhum sensor vinculado disponível';
-        chart(d.historico);
-        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')),el('span',s.limiteAviso==null||s.limiteElevado==null?'Limites ADC não configurados':'Limites ADC cadastrados: '+s.limiteAviso+' / '+s.limiteElevado));return row;}));
-        get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));return row;}));
+        chart(d.historico,device);
+        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')),el('span',s.limiteAviso==null||s.limiteElevado==null?'Limites ADC não configurados':'Normal: 0–'+(s.limiteAviso-1)+' · Atenção: '+s.limiteAviso+'–'+(s.limiteElevado-1)+' · Crítico: '+s.limiteElevado+'–1023'));return row;}));
+        get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));if(e.motivo)row.append(el('span','Reclassificação por configuração'));return row;}));
         if(!d.eventos.length)get('events').append(el('p','Nenhum evento registrado nesta sessão.','fg-t-caption'));
         renderAlerts(d.alertas);
         document.dispatchEvent(new CustomEvent('flangeguard:telemetria-atualizada',{detail:{ativos:active.length,naoAvaliado:d.sensores.some(s=>s.comunicacao!=='CONECTADO'||!s.faixa||s.faixa==='NAO_CONFIGURADO')||d.flangesSemSensor>0}}));

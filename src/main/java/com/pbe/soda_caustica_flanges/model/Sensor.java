@@ -103,8 +103,16 @@ public class Sensor {
     public void setTelemetriaFaixa(String faixa){telemetriaFaixa=faixa;}
     public Integer getTelemetriaLimiteAviso(){return telemetriaLimiteAviso;}
     public Integer getTelemetriaLimiteElevado(){return telemetriaLimiteElevado;}
+    public boolean possuiFaixasValidas() {
+        return FaixasAdc.validas(telemetriaLimiteAviso, telemetriaLimiteElevado);
+    }
     public void configurarFaixas(Integer aviso,Integer elevado){
-        telemetriaLimiteAviso=aviso; telemetriaLimiteElevado=elevado; telemetriaFaixa=null;
+        FaixasAdc.validar(aviso,elevado);
+        telemetriaLimiteAviso=aviso; telemetriaLimiteElevado=elevado;
+    }
+    public void inicializarFaixasAdc() {
+        if(isVinculoGerenciavel() && !possuiFaixasValidas())
+            configurarFaixas(FaixasAdc.ATENCAO_PADRAO,FaixasAdc.CRITICO_PADRAO);
     }
     public LocalDateTime getUltimaAmostraBancadaEm() { return ultimaAmostraBancadaEm; }
     public Integer getUltimoValorBruto() { return ultimoValorBruto; }
@@ -143,6 +151,7 @@ public class Sensor {
         LocalDateTime agora = LocalDateTime.now();
         criadoEm = agora;
         atualizadoEm = agora;
+        inicializarFaixasAdc();
     }
 
     @PreUpdate

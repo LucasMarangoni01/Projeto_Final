@@ -175,13 +175,28 @@
                     </td>
                     <td><strong data-comunicacao th:text="${comunicacao[sensor.id]}">Comunicação</strong><small data-amostra></small></td>
                     <td class="sensor-actions-cell">
-                        <details th:if="${!sensor.arquivado and sensor.vinculoGerenciavel}">
-                            <summary>Faixas ADC (demonstração)</summary>
-                            <form class="fg-t-config" th:action="@{/sensores/telemetria/{id}(id=${sensor.id})}" method="post">
-                                <label>Atenção <input type="number" name="aviso" min="20" max="1023" th:value="${sensor.telemetriaLimiteAviso}"></label>
-                                <label>Elevada <input type="number" name="elevado" min="20" max="1023" th:value="${sensor.telemetriaLimiteElevado}"></label>
-                                <small>Vazios desativam a classificação. Apenas contagens ADC.</small>
+                        <details class="fg-t-range-settings" th:if="${!sensor.arquivado and sensor.vinculoGerenciavel}">
+                            <summary>Configurar faixas ADC</summary>
+                            <form class="fg-t-config" data-adc-form th:action="@{/sensores/telemetria/{id}(id=${sensor.id})}" method="post">
+                                <small>Parâmetros experimentais do protótipo, não limites industriais.</small>
+                                <div class="fg-t-range-grid" aria-label="Faixas ADC de 0 a 1023">
+                                    <span></span><small>Mínimo</small><small>Máximo</small>
+                                    <strong class="fg-t-range-normal">Normal</strong>
+                                    <input type="number" value="0" readonly aria-label="Mínimo normal">
+                                    <input type="number" data-adc-normal-max min="19" max="1001" required aria-label="Máximo normal" th:value="${(sensor.telemetriaLimiteAviso ?: 350) - 1}">
+                                    <strong class="fg-t-range-warning">Atenção</strong>
+                                    <input type="number" name="aviso" min="20" max="1002" required aria-label="Mínimo atenção" th:value="${sensor.telemetriaLimiteAviso ?: 350}">
+                                    <input type="number" data-adc-warning-max min="40" max="1022" required aria-label="Máximo atenção" th:value="${(sensor.telemetriaLimiteElevado ?: 650) - 1}">
+                                    <strong class="fg-t-range-critical">Crítico</strong>
+                                    <input type="number" name="elevado" min="41" max="1023" required aria-label="Mínimo crítico" th:value="${sensor.telemetriaLimiteElevado ?: 650}">
+                                    <input type="number" value="1023" readonly aria-label="Máximo crítico">
+                                </div>
+                                <small>Limites vizinhos se ajustam juntos. Histerese de 20 ADC para evitar oscilações; os inícios precisam ter distância mínima de 21.</small>
+                                <small data-adc-error role="status"></small>
                                 <button class="fg-t-button" type="submit">Salvar faixas</button>
+                            </form>
+                            <form class="fg-t-config" th:action="@{/sensores/telemetria/{id}/restaurar(id=${sensor.id})}" method="post" onsubmit="return confirm('Restaurar as faixas experimentais padrão deste sensor?');">
+                                <button class="fg-t-button" type="submit">Restaurar valores padrão</button>
                             </form>
                         </details>
                         <a class="sensor-edit-link" th:if="${!sensor.arquivado}" th:href="@{/sensores/editar/{id}(id=${sensor.id})}">Editar</a>
@@ -210,6 +225,6 @@
 
 <footer><p>© 2026 Sistema de Monitoramento de Flanges. Todos os direitos reservados.</p></footer>
 <script th:src="@{/menu.js}"></script>
-<script th:src="@{/sensor.js(v=20261201-2)}"></script>
+<script th:src="@{/sensor.js(v=20261207-3)}"></script>
 </body>
 </html>

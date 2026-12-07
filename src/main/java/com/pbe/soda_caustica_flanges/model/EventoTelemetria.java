@@ -10,10 +10,15 @@ public class EventoTelemetria {
     @Column(nullable=false,length=40) private String tipo;
     @Column(name="ocorrido_em",nullable=false) private LocalDateTime ocorridoEm;
     @Column(name="valor_bruto") private Integer valorBruto;
+    @Column(name="motivo",length=40) private String motivo;
     protected EventoTelemetria() {}
     public EventoTelemetria(Sensor sensor,String tipo,LocalDateTime quando,Integer valor) {
-        this.sensor=sensor; this.tipo=tipo; this.ocorridoEm=quando; this.valorBruto=valor;
+        this(sensor,tipo,quando,valor,null);
     }
+    public EventoTelemetria(Sensor sensor,String tipo,LocalDateTime quando,Integer valor,String motivo) {
+        this.sensor=sensor; this.tipo=tipo; this.ocorridoEm=quando; this.valorBruto=valor; this.motivo=motivo;
+    }
+    public String getMotivo(){return motivo;}
     public Long getId(){return id;}
     public String getTipo(){return tipo;}
     public LocalDateTime getOcorridoEm(){return ocorridoEm;}

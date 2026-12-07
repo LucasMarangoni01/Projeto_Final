@@ -18,6 +18,26 @@ document.addEventListener("DOMContentLoaded", function () {
     busca?.addEventListener("input",filtrar);
     filtro?.addEventListener("change",filtrar);
     filtrar();
+    for(const form of document.querySelectorAll('[data-adc-form]')){
+        const aviso=form.querySelector('[name=aviso]'),elevado=form.querySelector('[name=elevado]');
+        const normalMax=form.querySelector('[data-adc-normal-max]'),atencaoMax=form.querySelector('[data-adc-warning-max]');
+        const erro=form.querySelector('[data-adc-error]');
+        const numero=e=>e.value===''?NaN:Number(e.value);
+        function validar(){
+            const a=numero(aviso),c=numero(elevado);
+            const ok=Number.isInteger(a)&&Number.isInteger(c)&&a>=20&&c<=1023&&c-a>=21;
+            erro.textContent=ok?'Faixas contínuas, sem sobreposição.':'Informe limites válidos e separados por pelo menos 21 ADC.';
+            elevado.setCustomValidity(ok?'':erro.textContent);
+            return ok;
+        }
+        function vincular(min,max){
+            min.addEventListener('input',()=>{max.value=min.value===''?'':Number(min.value)-1;validar();});
+            max.addEventListener('input',()=>{min.value=max.value===''?'':Number(max.value)+1;validar();});
+        }
+        vincular(aviso,normalMax);vincular(elevado,atencaoMax);
+        form.addEventListener('submit',e=>{if(!validar()){e.preventDefault();form.reportValidity();}});
+        validar();
+    }
     let consultando = false;
     async function atualizarEstados() {
         if (consultando || document.hidden) return;
