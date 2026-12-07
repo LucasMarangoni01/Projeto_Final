@@ -68,3 +68,11 @@ test('os estados de leitura aparecem sem alarmes vermelhos indevidos', () => {
     assert.equal(app.PROBLEMAS.has('AGUARDANDO_DADOS'),false);
     assert.equal(app.PROBLEMAS.has('LEITURA_DESATUALIZADA'),true);
 });
+
+test('faixas ADC possuem classificação real e distinta de falha de comunicação',()=>{
+    assert.ok(app.CRITICOS.has('ADC_CRITICO'));
+    assert.ok(app.PROBLEMAS.has('ADC_ATENCAO'));
+    assert.ok(!app.CRITICOS.has('ADC_ATENCAO'));
+    assert.ok(!app.CRITICOS.has('LEITURA_DESATUALIZADA'));
+    for(const codigo of ['ADC_NORMAL','ADC_ATENCAO','ADC_CRITICO'])assert.match(css,new RegExp('data-visual-state="'+codigo+'"'));
+});

@@ -25,11 +25,11 @@ public class PainelTelemetriaController {
         var dados=painel.consultar(auth.getName(),null);
         var linhas=dados.alertas().stream().map(a->java.util.List.of(a.codigo(),
             a.flanges().stream().map(PainelTelemetriaDTO.Vinculo::nome).collect(java.util.stream.Collectors.joining(", ")),
-            a.gravidade(),a.situacao(),java.util.Objects.toString(a.valor(),""),java.util.Objects.toString(a.horario(),""),a.descricao())).toList();
+            a.gravidade(),a.situacao(),java.util.Objects.toString(a.valor(),""),java.util.Objects.toString(a.horario(),""),java.util.Objects.toString(a.ultimaComunicacao(),""),a.descricao())).toList();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
             .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=telemetria-alertas-recentes.csv")
             .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
-            .body(new RelatorioCsvService().gerar(java.util.List.of("Sensor","Areas atualmente vinculadas","Faixa","Situacao","ADC","Horario","Descricao"),linhas));
+            .body(new RelatorioCsvService().gerar(java.util.List.of("Sensor","Areas atualmente vinculadas","Faixa","Situacao","ADC","Horario","Ultima comunicacao","Descricao"),linhas));
     }
     @PostMapping("/sensores/telemetria/{id}")
     public String configurar(@PathVariable Long id,@RequestParam(required=false) Integer aviso,@RequestParam(required=false) Integer elevado,RedirectAttributes ra){

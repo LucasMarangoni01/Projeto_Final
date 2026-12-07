@@ -36,10 +36,10 @@ document.addEventListener('DOMContentLoaded',()=>{
         host.replaceChildren(...list.map(a=>{
             const row=el('article',null,'fg-t-alert');row.dataset.gravidade=a.gravidade;row.dataset.ativo=String(a.situacao==='ATIVO');
             row.append(el('strong',a.codigo+' · '+({CRITICO:'ADC crítico',ATENCAO:'ADC atenção',SEM_COMUNICACAO:'Sem comunicação',INFORMATIVO:'Informativo'}[a.gravidade]||a.gravidade)),
-                el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
+                el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',RESOLVIDO:'RESOLVIDO',FAIXA_ALTERADA:'FAIXA ALTERADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
                 el('span','Área: '+a.flanges.map(f=>f.nome).join(', ')),
                 el('span',(a.gravidade==='SEM_COMUNICACAO'?'Último ADC: ':'ADC: ')+(a.valor??'—')+' · '+date(a.horario)),
-                el('p',a.descricao));return row;
+                el('p',a.descricao));if(a.situacao==='ATIVO')row.append(el('span','Última comunicação: '+date(a.ultimaComunicacao)));return row;
         }));
         if(!list.length)host.append(el('p','Nenhum alerta ADC registrado.','fg-t-caption'));
         active=list.filter(a=>a.situacao==='ATIVO');const keys=new Set(active.map(a=>a.chave));
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     function render(d){
         for(const t of targets){
             const list=d.sensores.filter(s=>s.flanges.some(f=>String(f.id)===t.dataset.telemetriaFlange));
-            t.textContent=list.length?list.map(s=>s.codigo+' · '+labels[s.comunicacao]+' · ADC '+(s.leitura??'—')+' · '+date(s.ultimaComunicacao)).join(' | '):'Sem telemetria Arduino vinculada';
+            t.textContent=list.length?list.map(s=>s.codigo+' · '+labels[s.comunicacao]+' · '+(labels[s.faixa]||'Faixa não avaliada')+' · ADC '+(s.leitura??'—')+' · '+date(s.ultimaComunicacao)).join(' | '):'Sem telemetria Arduino vinculada';
         }
         if(!panel)return;
         get('status').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR');
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         const device=d.sensores.find(s=>String(s.id)===select.value);
         get('reading').textContent=device?labels[device.comunicacao]+' · Última leitura ADC: '+(device.leitura??'—')+' · '+date(device.ultimaComunicacao):'Nenhum sensor vinculado disponível';
         chart(d.historico);
-        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')));return row;}));
+        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')),el('span',s.limiteAviso==null||s.limiteElevado==null?'Limites ADC não configurados':'Limites ADC cadastrados: '+s.limiteAviso+' / '+s.limiteElevado));return row;}));
         get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));return row;}));
         if(!d.eventos.length)get('events').append(el('p','Nenhum evento registrado nesta sessão.','fg-t-caption'));
         renderAlerts(d.alertas);

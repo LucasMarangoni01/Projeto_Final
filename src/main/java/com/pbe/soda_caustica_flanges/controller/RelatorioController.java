@@ -129,8 +129,9 @@ public class RelatorioController {
     }
 
     private List<LeituraSensor> selecionarLeituras(Usuario usuario) {
-        return admin(usuario) ? leituras.findAll()
-                : leituras.findByFlange_Unidade_IdOrderByRecebidaEmDesc(usuario.getUnidade().getId());
+        return (admin(usuario) ? leituras.findAll()
+                : leituras.findByFlange_Unidade_IdOrderByRecebidaEmDesc(usuario.getUnidade().getId())).stream()
+                .filter(l -> "MQTT".equals(l.getOrigem())).toList();
     }
 
     private byte[] relatorioFlanges(Usuario usuario) {

@@ -35,7 +35,7 @@ public class PainelTelemetriaService {
             return new Dispositivo(s.getId(),s.getCodigoIdentificacao(),s.getNomeSensor(),s.getModelo(),comunicacao,
                 s.getUltimoValorBruto(),s.getUltimaAmostraBancadaEm()==null?null:s.getUltimaAmostraBancadaEm().toString(),
                 "CONECTADO".equals(comunicacao)?s.getTelemetriaFaixa():null,
-                s.getFlangesVinculadas().stream().filter(f->ids.contains(f.getId())).map(f->new Vinculo(f.getId(),f.getNomeFlange())).toList());
+                s.getFlangesVinculadas().stream().filter(f->ids.contains(f.getId())).map(f->new Vinculo(f.getId(),f.getNomeFlange())).toList(),s.getTelemetriaLimiteAviso(),s.getTelemetriaLimiteElevado());
         }).toList();
         Sensor escolhido=selecionado==null?dispositivos.stream().findFirst().orElse(null):dispositivos.stream().filter(s->selecionado.equals(s.getId())).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<Amostra> historico=new ArrayList<>();List<Evento> recentes=new ArrayList<>();
@@ -63,7 +63,7 @@ public class PainelTelemetriaService {
             if(atual!=null){
                 String chave=ultimo==null?"sensor:"+s.getId()+":"+atual:"evento:"+ultimo.getId();
                 alertas.add(new Alerta(chave,d.codigo(),d.flanges(),gravidade(atual),"ATIVO",d.leitura(),
-                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)));
+                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual),d.ultimaComunicacao()));
             }
             for(EventoTelemetria e:transicoes){
                 String tipo=e.getTipo();
@@ -71,13 +71,17 @@ public class PainelTelemetriaService {
                 if(atual!=null&&ultimo!=null&&Objects.equals(ultimo.getId(),e.getId()))continue;
                 String situacao;
                 if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")||tipo.equals("COMUNICACAO_RESTABELECIDA"))situacao="RESOLUCAO_REGISTRADA";
-                else if(tipo.startsWith("FAIXA_")&&"SEM_COMUNICACAO".equals(d.comunicacao()))situacao="HISTORICO_SEM_CONFIRMACAO";
+                else if(tipo.equals("FAIXA_ATENCAO")||tipo.equals("FAIXA_ELEVADA")){
+                    boolean retorno=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("FAIXA_ABAIXO_DO_LIMITE"));
+                    boolean alterada=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&(n.getTipo().equals("FAIXA_ATENCAO")||n.getTipo().equals("FAIXA_ELEVADA")));
+                    situacao=retorno?"RESOLVIDO":alterada?"FAIXA_ALTERADA":"HISTORICO_SEM_CONFIRMACAO";
+                }else if(tipo.equals("COMUNICACAO_INTERROMPIDA")&&transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("COMUNICACAO_RESTABELECIDA")))situacao="RESOLVIDO";
                 else situacao="HISTORICO";
-                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)));
+                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo),null));
             }
         }
         alertas.sort(Comparator.comparing((Alerta a)->!"ATIVO".equals(a.situacao()))
-            .thenComparing(a->"CRITICO".equals(a.gravidade())?0:"ATENCAO".equals(a.gravidade())?1:2)
+            .thenComparing(a->!"ATIVO".equals(a.situacao())?0:"CRITICO".equals(a.gravidade())?0:"ATENCAO".equals(a.gravidade())?1:2)
             .thenComparing(Alerta::horario,Comparator.nullsLast(Comparator.reverseOrder())));
         Set<Long> monitoradas=dados.stream().flatMap(d->d.flanges().stream()).map(Vinculo::id).collect(Collectors.toSet());
         Set<Long> comSensor=associados.stream().filter(s->!s.isArquivado()).flatMap(s->s.getFlangesVinculadas().stream()).map(Flange::getId).filter(ids::contains).collect(Collectors.toSet());
