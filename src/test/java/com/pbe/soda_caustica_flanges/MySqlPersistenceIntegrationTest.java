@@ -256,7 +256,7 @@ class MySqlPersistenceIntegrationTest {
         assertEquals(StatusSensor.INSTALADO, instalado.getStatus());
         assertNotNull(instalado.getDataInstalacao());
         assertNull(instalado.getTokenHardwareHash());
-        assertEquals("Sem comunicação", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
+        assertEquals("Aguardando dados", vinculos.resumoPorFlange(List.of(flangeId)).get(flangeId).getFirst().comunicacao());
 
         // Objeto separado reproduz os dados recebidos do formulário de edição.
         Flange alteracao = new Flange();

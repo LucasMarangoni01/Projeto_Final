@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const comunicacao = linha.querySelector("[data-comunicacao]");
                 const instalacao = linha.querySelector("[data-instalacao]");
                 const amostra = linha.querySelector("[data-amostra]");
-                if (comunicacao) comunicacao.textContent = estado.comunicacao;
+                if (comunicacao) { comunicacao.textContent = estado.comunicacao; comunicacao.classList.add("fg-t-state"); comunicacao.dataset.state = estado.comunicacao === "Online" ? "CONECTADO" : estado.comunicacao === "Aguardando dados" ? "AGUARDANDO_DADOS" : estado.comunicacao === "Sem comunicação" ? "SEM_COMUNICACAO" : ""; }
                 if (instalacao) instalacao.textContent = estado.instalacao;
                 if (amostra) amostra.textContent = estado.valorBruto == null ? "" :
                     "Última amostra bruta: " + estado.valorBruto + " · " + new Date(estado.ultimaAmostra).toLocaleString("pt-BR");

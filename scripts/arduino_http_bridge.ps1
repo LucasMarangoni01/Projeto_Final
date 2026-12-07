@@ -22,19 +22,36 @@ $handler.UseProxy = $false
 $handler.AllowAutoRedirect = $false
 $client = [System.Net.Http.HttpClient]::new($handler)
 $client.Timeout = [TimeSpan]::FromSeconds(2)
-$device = [System.IO.Ports.SerialPort]::new($Porta, $Baud, [System.IO.Ports.Parity]::None, 8, [System.IO.Ports.StopBits]::One)
-$device.DtrEnable = $true
+$device = $null
 $url = "http://127.0.0.1:${HttpPort}/api/telemetria/leituras?codigo=$Sensor"
 $pending = ""
 $discard = $true
 try {
-    $device.Open()
-    $device.DiscardInBuffer()
-    Write-Host "Arduino conectado em $Porta a $Baud baud."
     Write-Host "Destino: $url"
     Write-Host "Aguardando leituras numericas. Ctrl+C para sair."
     while ($true) {
-        $chunk = $device.ReadExisting()
+        if ($null -eq $device -or -not $device.IsOpen) {
+            if ($null -ne $device) { $device.Dispose() }
+            $device = [System.IO.Ports.SerialPort]::new($Porta, $Baud, [System.IO.Ports.Parity]::None, 8, [System.IO.Ports.StopBits]::One)
+            $device.DtrEnable = $true
+            try { $device.Open(); $device.DiscardInBuffer() }
+            catch {
+                Write-Warning "Porta $Porta indisponivel. Feche o Monitor Serial e confirme a conexao; nova tentativa em 3 s."
+                $device.Dispose(); $device = $null
+                Start-Sleep -Seconds 3
+                continue
+            }
+            $pending = ""; $discard = $true
+            Write-Host "Arduino conectado em $Porta a $Baud baud."
+        }
+        try { $chunk = $device.ReadExisting() }
+        catch {
+            Write-Warning "Comunicacao serial interrompida. Aguardando retorno da mesma porta."
+            $device.Dispose(); $device = $null
+            $pending = ""; $discard = $true
+            Start-Sleep -Seconds 3
+            continue
+        }
         if (-not $chunk) { Start-Sleep -Milliseconds 50; continue }
         $pending += $chunk
         $parts = $pending.Split([char]10)
@@ -79,13 +96,13 @@ try {
         } catch { Write-Warning "Servidor local indisponivel. Verifique o Spring Boot." }
         finally { $body.Dispose() }
         if (-not $ok) {
-            $device.DiscardInBuffer()
+            try { $device.DiscardInBuffer() } catch { $device.Dispose(); $device = $null }
             $pending = ""
             $discard = $true
         }
     }
 } finally {
-    $device.Dispose()
+    if ($null -ne $device) { $device.Dispose() }
     $client.Dispose()
     $token = $null
 }

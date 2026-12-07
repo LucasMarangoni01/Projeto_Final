@@ -60,7 +60,7 @@ public class EstadoTelemetriaService {
     }
     @Transactional
     public void configurar(Long id,Integer aviso,Integer elevado){
-        if((aviso==null)!=(elevado==null) || (aviso!=null && (aviso<20 || elevado>1023 || elevado-aviso<21)))
+        if((aviso==null)!=(elevado==null) || (aviso!=null && (aviso<20 || aviso>1023 || elevado<20 || elevado>1023 || elevado-aviso<21)))
             throw new IllegalArgumentException("Informe dois limites ADC entre 20 e 1023, separados por pelo menos 21, ou deixe ambos vazios.");
         Sensor s=sensores.findParaAlterar(id).orElseThrow(()->new IllegalArgumentException("Sensor não encontrado."));
         if(s.isArquivado()||!s.isVinculoGerenciavel())throw new IllegalArgumentException("Sensor indisponível.");

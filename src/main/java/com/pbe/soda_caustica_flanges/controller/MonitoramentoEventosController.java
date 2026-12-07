@@ -147,7 +147,8 @@ public class MonitoramentoEventosController {
                     }).collect(Collectors.joining("; ")),
                     ultima == null ? null : ultima.getTemperatura(),
                     ultima == null ? null : ultima.getRecebidaEm().toString(),
-                    bruto==null?null:bruto.getUltimoValorBruto(),bruto==null?null:bruto.getUltimaAmostraBancadaEm().toString());
+                    bruto==null?null:bruto.getUltimoValorBruto(),bruto==null?null:bruto.getUltimaAmostraBancadaEm().toString(),
+                    bruto==null||!"CONECTADO".equals(com.pbe.soda_caustica_flanges.service.EstadoTelemetriaService.comunicacao(bruto,horarioConsulta))?null:bruto.getTelemetriaFaixa());
         }).toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -159,7 +160,7 @@ public class MonitoramentoEventosController {
                 ));
     }
 
-    public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos, String comunicacao, Double ultimaTemperatura, String ultimaLeituraEm, Integer valorBruto, String ultimaAmostraEm) {}
+    public record InventarioFlange(Long flangeId, int total, long instalados, String tipos, String equipamentos, String comunicacao, Double ultimaTemperatura, String ultimaLeituraEm, Integer valorBruto, String ultimaAmostraEm, String faixaAdc) {}
 
     public record Painel(List<EventoMonitoramentoDTO> eventos, List<Long> idsFlangesEmAlerta, long totalAlertasAtivos,
                          List<EstadoVisualFlangeDTO> estadosFlanges, List<InventarioFlange> inventario, int totalSensores, int totalSensoresInstalados) {

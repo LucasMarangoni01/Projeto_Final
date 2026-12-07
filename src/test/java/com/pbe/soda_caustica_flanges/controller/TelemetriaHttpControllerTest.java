@@ -46,9 +46,17 @@ class TelemetriaHttpControllerTest {
     }
 
     @Test
+    void rejeitaAmostraForaDaFaixaDoArduino() throws Exception {
+        for(String corpo : new String[]{"{\"valorBruto\":1024}","{\"valorBruto\":-1}","null"})
+            assertEquals(400,controller.receber("SENSOR-0001",request("127.0.0.1",corpo)).getStatusCode().value());
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void rejeitaCredencialInvalidaEDuplicata() throws Exception {
         when(service.receber(anyString(), any())).thenThrow(new IllegalArgumentException("invalida")).thenReturn(false);
         assertEquals(400, controller.receber("SENSOR-0001", request("127.0.0.1", "{}")).getStatusCode().value());
-        assertEquals(409, controller.receber("SENSOR-0001", request("127.0.0.1", "{}")).getStatusCode().value());
+        assertEquals(400, controller.receber("SENSOR-0001", request("127.0.0.1", "{\"valorBruto\":123}")).getStatusCode().value());
+        assertEquals(409, controller.receber("SENSOR-0001", request("127.0.0.1", "{\"valorBruto\":123}")).getStatusCode().value());
     }
 }

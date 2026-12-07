@@ -39,6 +39,7 @@ jobs:
           node --check src/main/resources/static/js/central-alarmes.js
           node --check src/main/resources/static/flange-form.js
           node --check src/main/resources/static/sensor.js
+          node --check src/main/resources/static/js/telemetria.js
 
       - name: Compile and verify project
         run: mvn -B -ntp -Pvercel verify

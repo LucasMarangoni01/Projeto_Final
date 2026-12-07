@@ -60,3 +60,5 @@ O valor bruto do Arduino Uno está na faixa 0–1023 e não é uma concentraçã
 - Faixas ADC opcionais em Sensores, configuradas por ADMIN; histerese demonstrativa de 20 contagens. Eventos separados dos incidentes industriais e da simulação. Som curto opcional na página, não é sirene de emergência.
 - Mapa usa última contagem ADC e disponibilidade; não identifica a origem física de uma alteração.
 - Para validar no SENAI: iniciar Spring Boot, rodar a ponte COM3, verificar painel e histórico, interromper e aguardar prazo de comunicação, reconectar, conferir persistência ao reiniciar. Testes de faixas devem usar demonstração eletrônica autorizada; não gerar fumaça ou liberar produtos químicos.
+
+A ponte PowerShell tenta reabrir a mesma COM a cada 3 s quando indisponível; Ctrl+C encerra manualmente. Se o Windows atribuir outra porta, reinicie a ponte com a COM correta. Não contorne permissões da instituição.
