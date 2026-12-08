@@ -46,6 +46,9 @@ class ReconhecimentoAdcTest {
         assertNotNull(service.alertasAtivos(autorizado.getEmail()).getFirst().reconhecidoEm());
         LocalDateTime reconhecimento=e.getReconhecidoEm();service.reconhecer(autorizado.getEmail(),30L);
         assertEquals(reconhecimento,e.getReconhecidoEm());
+        assertThrows(ResponseStatusException.class,()->service.registrarSilenciamento(externo.getEmail(),30L));
+        service.registrarSilenciamento(autorizado.getEmail(),30L);assertNotNull(e.getSilenciadoEm());
+        assertEquals("ELEVADA",s.getTelemetriaFaixa());
         verifyNoInteractions(amostras);
     }
 }

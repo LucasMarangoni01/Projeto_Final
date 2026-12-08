@@ -100,7 +100,7 @@ public class Sensor {
     @Column(name="telemetria_limite_advertencia") private Integer telemetriaLimiteAdvertencia;
     @Column(name="telemetria_limite_emergencia") private Integer telemetriaLimiteEmergencia;
     public Integer getTelemetriaLimiteAdvertencia(){return telemetriaLimiteAdvertencia!=null?telemetriaLimiteAdvertencia:FaixasAdc.advertencia(telemetriaLimiteAviso,telemetriaLimiteElevado);}
-    public Integer getTelemetriaLimiteEmergencia(){return telemetriaLimiteEmergencia!=null?telemetriaLimiteEmergencia:(java.util.Objects.equals(telemetriaLimiteAviso,350)&&java.util.Objects.equals(telemetriaLimiteElevado,650)?850:FaixasAdc.emergencia(telemetriaLimiteElevado));}
+    public Integer getTelemetriaLimiteEmergencia(){return telemetriaLimiteEmergencia!=null?telemetriaLimiteEmergencia:(java.util.Objects.equals(telemetriaLimiteAviso,350)&&java.util.Objects.equals(telemetriaLimiteElevado,650)?Integer.valueOf(850):FaixasAdc.emergencia(telemetriaLimiteElevado));}
     public void configurarCinco(Integer a,Integer w,Integer c,Integer e){
         FaixasAdc.validarCinco(a,w,c,e);configurarFaixas(a,c);telemetriaLimiteAdvertencia=w;telemetriaLimiteEmergencia=e;
     }

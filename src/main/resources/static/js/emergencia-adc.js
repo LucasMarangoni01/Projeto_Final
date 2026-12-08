@@ -87,6 +87,7 @@
         }
         function render(){
             const n=nivel(lista),tem=lista.length>0,criticos=lista.filter(grave).length;
+            if(!tem&&!stale&&confirmacao.open&&!confirmando)confirmacao.close();
             const emergencia=criticos>0&&!stale;
             document.documentElement.dataset.fgAdcEmergencia=String(emergencia);
             $('frame').hidden=!emergencia;
@@ -106,6 +107,7 @@
             document.querySelectorAll('.fg-adc-nav-count').forEach(e=>{e.hidden=!tem&&!stale;e.dataset.nivel=stale?'SEM_COMUNICACAO':n;e.textContent=stale?'ADC ?':criticos>0?criticos+' CRÍT.':lista.length+' ADC';e.closest('a')?.setAttribute('data-adc-nivel',tem&&!stale?n:'');});
             // Preservar foco e botões durante as consultas frequentes.
             const host=$('items'),existentes=new Map([...host.children].map(e=>[e.dataset.chave,e]));
+            let posicao=0;
             for(const a of lista){
                 let card=existentes.get(a.chave);
                 if(!card){
@@ -120,6 +122,8 @@
                     }
                     host.append(card);
                 }
+                if(host.children[posicao]!==card)host.insertBefore(card,host.children[posicao]||null);
+                posicao++;
                 existentes.delete(a.chave);card.dataset.nivel=a.gravidade;
                 const c=card.children;
                 c[0].textContent=a.codigo+(a.modelo?' · '+a.modelo:'')+' · '+({EMERGENCIA:'EMERGÊNCIA',ADVERTENCIA:'ADVERTÊNCIA',CRITICO:'CRÍTICO',ATENCAO:'ATENÇÃO',SEM_COMUNICACAO:'SEM COMUNICAÇÃO'}[a.gravidade]||a.gravidade);
@@ -127,8 +131,9 @@
                 c[2].textContent='Localização cadastrada: '+a.flanges.map(f=>[f.unidade,f.localizacao].filter(Boolean).join(' / ')||'Não informada').filter((v,i,ar)=>ar.indexOf(v)===i).join('; ');
                 c[3].textContent=(a.gravidade==='SEM_COMUNICACAO'?'Último valor conhecido: ':'Leitura atual: ')+(a.valor??'—')+' ADC · Última comunicação: '+date(a.ultimaComunicacao);
                 c[4].textContent='Limite '+(a.gravidade==='EMERGENCIA'?'emergência':'crítico')+' atual: '+((a.gravidade==='EMERGENCIA'?a.limiteEmergencia:a.limiteCritico)??'—')+' ADC · Valor na identificação: '+(a.valorIdentificacao??'—')+' ADC';
-                c[5].textContent='Identificado em: '+date(a.horario);
-                c[7].textContent=stale?'Estado atual desconhecido · último registro disponível':a.reconhecidoEm?'EM ACOMPANHAMENTO · Reconhecido em '+date(a.reconhecidoEm):'ATIVO · '+a.descricao;
+                c[5].textContent='Identificado em: '+date(a.horario)+(a.ocorrenciaCodigo?' · Ocorrência '+a.ocorrenciaCodigo:'');
+                c[7].textContent=stale?'Estado atual desconhecido · último registro disponível':a.reconhecidoEm?'EM ACOMPANHAMENTO · Reconhecido em '+date(a.reconhecidoEm):'NOVA OCORRÊNCIA · '+a.descricao;
+                if(mudos.has(a.chave))c[7].textContent+=' · Alarme silenciado nesta aba';
                 if(c[8]){c[8].disabled=Boolean(a.reconhecidoEm)||stale;c[8].textContent=a.reconhecidoEm?'Reconhecido':grave(a)?'Reconhecer emergência':'Reconhecer alerta';}
             }
             existentes.forEach(e=>e.remove());
@@ -177,7 +182,7 @@
             if(btn.hasAttribute('data-adc-audio')){
                 try{if(!som||ctx?.state!=='running'){ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();som=ctx.state==='running';}else{som=false;stop();}preferenciaSom=som;}catch(_){som=false;preferenciaSom=false;}
                 salvarPreferencias();status();tocar();
-            }else if(btn.hasAttribute('data-adc-mute')){const alvos=pendentes(lista,mudos);alvos.forEach(a=>mudos.add(a.chave));salvarPreferencias();stop();status();
+            }else if(btn.hasAttribute('data-adc-mute')){const alvos=pendentes(lista,mudos);alvos.forEach(a=>mudos.add(a.chave));salvarPreferencias();stop();render();
                 try{for(const a of alvos.filter(x=>x.eventoId))await enviarAcao(a,'silenciar');}catch(_){$('feedback').textContent='Som local silenciado; não foi possível registrar todos os silenciamentos.';}}
             else if(btn.hasAttribute('data-adc-open')){emConsulta.clear();if(!dialog.open){dialog.dataset.inicial=String(!podeFechar());dialog.showModal();}}
             else if(dialog.open){if(podeFechar())dialog.close();else confirmarFechamento();}

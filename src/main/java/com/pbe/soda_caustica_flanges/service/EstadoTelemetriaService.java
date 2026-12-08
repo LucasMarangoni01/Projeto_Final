@@ -115,7 +115,7 @@ public class EstadoTelemetriaService {
             return;
         }
         String nova=faixaCinco(null,s,s.getUltimoValorBruto());
-        if(!Objects.equals(anterior,nova) &&
+        if((!Objects.equals(anterior,nova) || (FaixasAdc.nivel(nova)>0&&s.getTelemetriaOcorrencia()==null)) &&
                 (!"ABAIXO_DO_LIMITE".equals(nova)||FaixasAdc.nivel(anterior)>0||s.getTelemetriaOcorrencia()!=null)){
             registrarFaixa(s,nova,agora,s.getUltimoValorBruto(),motivo);
         }

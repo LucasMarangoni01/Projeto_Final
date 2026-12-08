@@ -81,9 +81,9 @@ public class PainelTelemetriaService {
                 if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")&&e.getMotivo()!=null)situacao="RECLASSIFICADO";
                 else if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")||tipo.equals("COMUNICACAO_RESTABELECIDA"))situacao="RESOLUCAO_REGISTRADA";
                 else if(tipo.startsWith("FAIXA_")&&FaixasAdc.nivel(tipo.substring(6))>0){
-                    boolean retorno=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("FAIXA_ABAIXO_DO_LIMITE"));
-                    boolean alterada=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&(n.getTipo().startsWith("FAIXA_")&&FaixasAdc.nivel(n.getTipo().substring(6))>0));
-                    boolean retornoConfiguracao=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("FAIXA_ABAIXO_DO_LIMITE")&&n.getMotivo()!=null);
+                    boolean retorno=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&mesmaOcorrencia(e,n)&&n.getTipo().equals("FAIXA_ABAIXO_DO_LIMITE"));
+                    boolean alterada=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&mesmaOcorrencia(e,n)&&(n.getTipo().startsWith("FAIXA_")&&FaixasAdc.nivel(n.getTipo().substring(6))>0));
+                    boolean retornoConfiguracao=transicoes.stream().anyMatch(n->n.getId()>e.getId()&&mesmaOcorrencia(e,n)&&n.getTipo().equals("FAIXA_ABAIXO_DO_LIMITE")&&n.getMotivo()!=null);
                     situacao=retornoConfiguracao?"RECLASSIFICADO":retorno?"RESOLVIDO":alterada?"FAIXA_ALTERADA":"HISTORICO_SEM_CONFIRMACAO";
                 }else if(tipo.equals("COMUNICACAO_INTERROMPIDA")&&transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("COMUNICACAO_RESTABELECIDA")))situacao="RESOLVIDO";
                 else situacao="HISTORICO";
@@ -117,6 +117,9 @@ public class PainelTelemetriaService {
                 && java.util.Set.of("ADVERTENCIA","CRITICO","EMERGENCIA").contains(a.gravidade())))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Alerta ativo indisponível.");
         eventos.findParaReconhecer(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)).registrarSilenciamento(LocalDateTime.now(),email);
+    }
+    private static boolean mesmaOcorrencia(EventoTelemetria a,EventoTelemetria b){
+        return a.getOcorrenciaCodigo()==null || Objects.equals(a.getOcorrenciaCodigo(),b.getOcorrenciaCodigo());
     }
     private static Long segundos(LocalDateTime inicio,LocalDateTime agora){
         return inicio==null?null:Math.max(0,java.time.Duration.between(inicio,agora).getSeconds());

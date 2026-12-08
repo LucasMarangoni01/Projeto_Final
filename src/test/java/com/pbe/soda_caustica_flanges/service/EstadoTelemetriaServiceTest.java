@@ -79,4 +79,32 @@ class EstadoTelemetriaServiceTest {
         assertEquals(200,b.getTelemetriaLimiteAviso());assertEquals(500,b.getTelemetriaLimiteElevado());
         assertNull(a.getUltimaAmostraBancadaEm());org.mockito.Mockito.verifyNoInteractions(eventos);
     }
+    @Test void cincoFaixasRespeitamLimitesEHisterese(){
+        Sensor s=new Sensor();s.setTipo(TipoSensor.DETECCAO_GAS);s.inicializarFaixasAdc();
+        assertEquals("ABAIXO_DO_LIMITE",EstadoTelemetriaService.faixaCinco(null,s,349));
+        assertEquals("ATENCAO",EstadoTelemetriaService.faixaCinco(null,s,350));
+        assertEquals("ADVERTENCIA",EstadoTelemetriaService.faixaCinco(null,s,500));
+        assertEquals("ELEVADA",EstadoTelemetriaService.faixaCinco(null,s,650));
+        assertEquals("EMERGENCIA",EstadoTelemetriaService.faixaCinco(null,s,850));
+        assertEquals("EMERGENCIA",EstadoTelemetriaService.faixaCinco("EMERGENCIA",s,830));
+        assertEquals("ELEVADA",EstadoTelemetriaService.faixaCinco("EMERGENCIA",s,829));
+        assertThrows(IllegalArgumentException.class,()->s.configurarCinco(350,360,650,850));
+        s.configurarFaixas(980,1023);
+        assertNull(s.getTelemetriaLimiteEmergencia());
+    }
+    @Test void agrupaAgravamentoENormalizacaoSemDuplicarOcorrencia(){
+        var sensores=org.mockito.Mockito.mock(com.pbe.soda_caustica_flanges.repository.SensorRepository.class);
+        var eventos=org.mockito.Mockito.mock(com.pbe.soda_caustica_flanges.repository.EventoTelemetriaRepository.class);
+        var service=new EstadoTelemetriaService(sensores,eventos);
+        Sensor s=new Sensor();s.setTipo(TipoSensor.DETECCAO_GAS);s.setStatus(StatusSensor.INSTALADO);s.inicializarFaixasAdc();
+        LocalDateTime t=LocalDateTime.now();
+        int[] valores={350,500,650,850,880,100};
+        for(int i=0;i<valores.length;i++){service.registrar(s,valores[i],t.plusSeconds(i));s.registrarAmostraBancada(valores[i],t.plusSeconds(i));}
+        var captor=org.mockito.ArgumentCaptor.forClass(EventoTelemetria.class);
+        org.mockito.Mockito.verify(eventos,org.mockito.Mockito.times(6)).save(captor.capture());
+        var faixas=captor.getAllValues().stream().filter(e->e.getTipo().startsWith("FAIXA_")).toList();
+        assertEquals(5,faixas.size());assertNotNull(faixas.getFirst().getOcorrenciaCodigo());
+        assertTrue(faixas.stream().allMatch(e->e.getOcorrenciaCodigo().equals(faixas.getFirst().getOcorrenciaCodigo())));
+        assertEquals(5L,faixas.getLast().getDuracaoSegundos());assertNull(s.getTelemetriaOcorrencia());
+    }
 }
