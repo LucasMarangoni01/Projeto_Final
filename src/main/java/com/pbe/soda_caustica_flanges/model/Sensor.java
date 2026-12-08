@@ -104,6 +104,14 @@ public class Sensor {
     public void configurarCinco(Integer a,Integer w,Integer c,Integer e){
         FaixasAdc.validarCinco(a,w,c,e);configurarFaixas(a,c);telemetriaLimiteAdvertencia=w;telemetriaLimiteEmergencia=e;
     }
+    @Column(name="telemetria_ocorrencia",length=36) private String telemetriaOcorrencia;
+    @Column(name="telemetria_ocorrencia_inicio") private LocalDateTime telemetriaOcorrenciaInicio;
+    public String getTelemetriaOcorrencia(){return telemetriaOcorrencia;}
+    public LocalDateTime getTelemetriaOcorrenciaInicio(){return telemetriaOcorrenciaInicio;}
+    public void iniciarOcorrencia(LocalDateTime agora){
+        if(telemetriaOcorrencia==null){telemetriaOcorrencia=java.util.UUID.randomUUID().toString();telemetriaOcorrenciaInicio=agora;}
+    }
+    public void encerrarOcorrencia(){telemetriaOcorrencia=null;telemetriaOcorrenciaInicio=null;}
     public String getTelemetriaEstado(){return telemetriaEstado;}
     public void setTelemetriaEstado(String estado){telemetriaEstado=estado;}
     public String getTelemetriaFaixa(){return telemetriaFaixa;}
@@ -135,6 +143,7 @@ public class Sensor {
         ultimaAmostraBancadaEm = null;
         telemetriaEstado = null;
         telemetriaFaixa = null;
+        encerrarOcorrencia();
     }
     public boolean temFlangeAtiva() {
         return getFlangesVinculadas().stream().anyMatch(f -> f.isAtivo()

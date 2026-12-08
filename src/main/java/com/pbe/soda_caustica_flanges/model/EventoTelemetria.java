@@ -13,7 +13,19 @@ public class EventoTelemetria {
     @Column(name="motivo",length=40) private String motivo;
     @Column(name="reconhecido_em") private LocalDateTime reconhecidoEm;
     @Column(name="reconhecido_por",length=200) private String reconhecidoPor;
+    @Column(name="ocorrencia_codigo",length=36) private String ocorrenciaCodigo;
+    @Column(name="ocorrencia_inicio") private LocalDateTime ocorrenciaInicio;
+    @Column(name="duracao_segundos") private Long duracaoSegundos;
+    @Column(name="flanges_identificacao",columnDefinition="TEXT") private String flangesIdentificacao;
+    @Column(name="silenciado_em") private LocalDateTime silenciadoEm;
+    @Column(name="silenciado_por",length=200) private String silenciadoPor;
     protected EventoTelemetria() {}
+    public String getOcorrenciaCodigo(){return ocorrenciaCodigo;}
+    public LocalDateTime getOcorrenciaInicio(){return ocorrenciaInicio;}
+    public Long getDuracaoSegundos(){return duracaoSegundos;}
+    public LocalDateTime getSilenciadoEm(){return silenciadoEm;}
+    public void registrarSilenciamento(LocalDateTime quando,String por){silenciadoEm=quando;silenciadoPor=por;}
+
     public String getReconhecidoPor(){return reconhecidoPor;}
     public LocalDateTime getReconhecidoEm(){return reconhecidoEm;}
     public void reconhecer(LocalDateTime quando,String por){
@@ -24,6 +36,9 @@ public class EventoTelemetria {
     }
     public EventoTelemetria(Sensor sensor,String tipo,LocalDateTime quando,Integer valor,String motivo) {
         this.sensor=sensor; this.tipo=tipo; this.ocorridoEm=quando; this.valorBruto=valor; this.motivo=motivo;
+        ocorrenciaCodigo=sensor.getTelemetriaOcorrencia();ocorrenciaInicio=sensor.getTelemetriaOcorrenciaInicio();
+        flangesIdentificacao=sensor.getFlangesVinculadas().stream().map(f->f.getId()+":"+f.getNomeFlange()).collect(java.util.stream.Collectors.joining("; "));
+        if("FAIXA_ABAIXO_DO_LIMITE".equals(tipo)&&ocorrenciaInicio!=null)duracaoSegundos=Math.max(0,java.time.Duration.between(ocorrenciaInicio,quando).getSeconds());
     }
     public String getMotivo(){return motivo;}
     public Long getId(){return id;}

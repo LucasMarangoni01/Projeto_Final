@@ -202,6 +202,7 @@
             </header>
             <p id="fg-adc-guidance" class="fg-adc-guidance">A leitura indica uma faixa experimental do protótipo. O MQ-135 não identifica soda cáustica nem localiza a origem. Comunique a equipe responsável e siga os procedimentos de segurança da unidade.</p>
             <p id="fg-adc-freshness" class="fg-adc-freshness" role="status"></p>
+            <div id="fg-adc-level-counts" class="fg-adc-level-counts"></div>
             <p id="fg-adc-required" class="fg-adc-required" role="status"></p>
             <div id="fg-adc-items"></div>
             <p id="fg-adc-feedback" role="status"></p>
@@ -210,9 +211,18 @@
                 <button type="button" data-adc-mute disabled>Silenciar alarme</button>
                 <a data-adc-navigate th:href="@{/#mapa-monitoramento}">Localizar flanges afetadas</a>
                 <a data-adc-navigate th:href="@{/alertas#telemetria-arduino}">Visualizar detalhes da ocorrência</a>
-                <button type="button" data-adc-follow>Acompanhar na página</button>
+                <button type="button" data-adc-follow>Fechar / reconhecer</button>
             </div>
             <p class="fg-adc-help">Reconhecer ou silenciar não encerra a condição. Acompanhe a próxima leitura e a avaliação da equipe. Este protótipo não substitui os sistemas de segurança certificados.</p>
+        </dialog>
+        <dialog id="fg-adc-confirm" class="fg-adc-dialog fg-adc-confirm" aria-labelledby="fg-adc-confirm-title">
+            <h2 id="fg-adc-confirm-title">ATENÇÃO — CONFIRMAÇÃO DE RECONHECIMENTO</h2>
+            <p>Existe uma ocorrência crítica ou de emergência ativa. Ao fechar esta tela, você confirma que está ciente da situação. O fechamento não representa a resolução da ocorrência, e o monitoramento continuará ativo.</p>
+            <p id="fg-adc-confirm-feedback" role="status"></p>
+            <div class="fg-adc-actions">
+                <button type="button" data-adc-confirm-cancel>Cancelar e manter alerta aberto</button>
+                <button type="button" data-adc-confirm-ok>Confirmar reconhecimento e fechar</button>
+            </div>
         </dialog>
     </section>
     <script th:src="@{/js/emergencia-adc.js}" defer></script>

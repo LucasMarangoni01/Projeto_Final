@@ -162,7 +162,7 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "USER")
 
                         .requestMatchers(HttpMethod.GET, "/api/monitoramento/telemetria", "/api/monitoramento/telemetria/alertas-ativos").hasAnyRole("ADMIN", "USER")
-                        .requestMatchers(HttpMethod.POST, "/api/monitoramento/telemetria/alertas/*/reconhecer").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.POST, "/api/monitoramento/telemetria/alertas/*/reconhecer", "/api/monitoramento/telemetria/alertas/*/silenciar").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.GET, "/api/monitoramento/resumo")
                         .hasAnyRole("ADMIN", "USER")
 

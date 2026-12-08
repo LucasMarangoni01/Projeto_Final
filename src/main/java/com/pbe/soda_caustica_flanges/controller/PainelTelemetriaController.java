@@ -31,6 +31,13 @@ public class PainelTelemetriaController {
         painel.reconhecer(auth.getName(),id);
         return ResponseEntity.noContent().build();
     }
+    @PostMapping("/api/monitoramento/telemetria/alertas/{id}/silenciar")
+    @ResponseBody
+    public ResponseEntity<Void> silenciar(Authentication auth,@PathVariable Long id){
+        if(auth==null||!auth.isAuthenticated())return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        painel.registrarSilenciamento(auth.getName(),id);
+        return ResponseEntity.noContent().build();
+    }
     @GetMapping("/relatorios/telemetria/alertas")
     @ResponseBody
     public ResponseEntity<byte[]> exportar(Authentication auth){
@@ -38,11 +45,11 @@ public class PainelTelemetriaController {
         var dados=painel.consultar(auth.getName(),null);
         var linhas=dados.alertas().stream().map(a->java.util.List.of(a.codigo(),
             a.flanges().stream().map(PainelTelemetriaDTO.Vinculo::nome).collect(java.util.stream.Collectors.joining(", ")),
-            a.gravidade(),a.situacao(),java.util.Objects.toString(a.valor(),""),java.util.Objects.toString(a.horario(),""),java.util.Objects.toString(a.ultimaComunicacao(),""),a.descricao(),java.util.Objects.toString(a.reconhecidoEm(),""))).toList();
+            a.gravidade(),a.situacao(),java.util.Objects.toString(a.valor(),""),java.util.Objects.toString(a.horario(),""),java.util.Objects.toString(a.ultimaComunicacao(),""),a.descricao(),java.util.Objects.toString(a.reconhecidoEm(),""),java.util.Objects.toString(a.reconhecidoPor(),""),java.util.Objects.toString(a.ocorrenciaCodigo(),""),java.util.Objects.toString(a.duracaoTotalSegundos(),""),java.util.Objects.toString(a.silenciadoEm(),""))).toList();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
             .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=telemetria-alertas-recentes.csv")
             .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
-            .body(new RelatorioCsvService().gerar(java.util.List.of("Sensor","Areas atualmente vinculadas","Faixa","Situacao","ADC","Horario","Ultima comunicacao","Descricao","Reconhecido em"),linhas));
+            .body(new RelatorioCsvService().gerar(java.util.List.of("Sensor","Areas atualmente vinculadas","Faixa","Situacao","ADC","Horario","Ultima comunicacao","Descricao","Reconhecido em","Reconhecido por","Ocorrencia","Duracao segundos","Ultimo silenciamento"),linhas));
     }
     @PostMapping("/sensores/telemetria/{id}")
     public String configurar(@PathVariable Long id,@RequestParam(required=false) Integer aviso,@RequestParam(required=false) Integer elevado,@RequestParam(required=false) Integer advertencia,@RequestParam(required=false) Integer emergencia,RedirectAttributes ra){

@@ -70,7 +70,7 @@ public class PainelTelemetriaService {
             if(atual!=null){
                 String chave=ultimo==null?"sensor:"+s.getId()+":"+atual:"evento:"+ultimo.getId();
                 alertas.add(new Alerta(chave,d.codigo(),d.flanges(),gravidade(atual),"ATIVO",d.leitura(),
-                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)+(ultimo==null?"":motivo(ultimo)),d.ultimaComunicacao(),ultimo==null?null:ultimo.getId(),ultimo==null||ultimo.getReconhecidoEm()==null?null:ultimo.getReconhecidoEm().toString(),s.getTelemetriaLimiteElevado(),ultimo==null?null:ultimo.getValorBruto(),segundos(ultimo==null?s.getUltimaAmostraBancadaEm():ultimo.getOcorridoEm(),agora),s.getModelo(),s.getTelemetriaLimiteEmergencia(),ultimo==null?null:ultimo.getReconhecidoPor()));
+                        ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)+(ultimo==null?"":motivo(ultimo)),d.ultimaComunicacao(),ultimo==null?null:ultimo.getId(),ultimo==null||ultimo.getReconhecidoEm()==null?null:ultimo.getReconhecidoEm().toString(),s.getTelemetriaLimiteElevado(),ultimo==null?null:ultimo.getValorBruto(),segundos(ultimo==null?s.getUltimaAmostraBancadaEm():ultimo.getOcorridoEm(),agora),s.getModelo(),s.getTelemetriaLimiteEmergencia(),ultimo==null?null:ultimo.getReconhecidoPor(),s.getTelemetriaOcorrencia(),segundos(s.getTelemetriaOcorrenciaInicio(),agora),ultimo==null||ultimo.getSilenciadoEm()==null?null:ultimo.getSilenciadoEm().toString()));
             }
             if(!incluirHistorico)continue;
             for(EventoTelemetria e:transicoes){
@@ -87,7 +87,7 @@ public class PainelTelemetriaService {
                     situacao=retornoConfiguracao?"RECLASSIFICADO":retorno?"RESOLVIDO":alterada?"FAIXA_ALTERADA":"HISTORICO_SEM_CONFIRMACAO";
                 }else if(tipo.equals("COMUNICACAO_INTERROMPIDA")&&transicoes.stream().anyMatch(n->n.getId()>e.getId()&&n.getTipo().equals("COMUNICACAO_RESTABELECIDA")))situacao="RESOLVIDO";
                 else situacao="HISTORICO";
-                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)+motivo(e),null,e.getId(),e.getReconhecidoEm()==null?null:e.getReconhecidoEm().toString(),null,e.getValorBruto(),null,s.getModelo(),null,e.getReconhecidoPor()));
+                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)+motivo(e),null,e.getId(),e.getReconhecidoEm()==null?null:e.getReconhecidoEm().toString(),null,e.getValorBruto(),null,s.getModelo(),null,e.getReconhecidoPor(),e.getOcorrenciaCodigo(),e.getDuracaoSegundos(),e.getSilenciadoEm()==null?null:e.getSilenciadoEm().toString()));
             }
         }
         alertas.sort(Comparator.comparing((Alerta a)->!"ATIVO".equals(a.situacao()))
@@ -110,6 +110,13 @@ public class PainelTelemetriaService {
                 .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         evento.reconhecer(LocalDateTime.now(),email);
         // Reconhecimento é somente ciência: não altera sensor, faixa, amostra ou comunicação.
+    }
+    @Transactional
+    public void registrarSilenciamento(String email,Long id){
+        if(consultar(email,null,false).alertas().stream().noneMatch(a->Objects.equals(a.eventoId(),id)
+                && java.util.Set.of("ADVERTENCIA","CRITICO","EMERGENCIA").contains(a.gravidade())))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Alerta ativo indisponível.");
+        eventos.findParaReconhecer(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)).registrarSilenciamento(LocalDateTime.now(),email);
     }
     private static Long segundos(LocalDateTime inicio,LocalDateTime agora){
         return inicio==null?null:Math.max(0,java.time.Duration.between(inicio,agora).getSeconds());
