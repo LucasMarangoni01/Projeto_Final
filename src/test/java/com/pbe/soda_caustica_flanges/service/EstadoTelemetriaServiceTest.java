@@ -107,4 +107,22 @@ class EstadoTelemetriaServiceTest {
         assertTrue(faixas.stream().allMatch(e->e.getOcorrenciaCodigo().equals(faixas.getFirst().getOcorrenciaCodigo())));
         assertEquals(5L,faixas.getLast().getDuracaoSegundos());assertNull(s.getTelemetriaOcorrencia());
     }
+    @Test void reclassificacaoNaoEncerraAteNovaLeituraReal(){
+        var sensores=org.mockito.Mockito.mock(com.pbe.soda_caustica_flanges.repository.SensorRepository.class);
+        var eventos=org.mockito.Mockito.mock(com.pbe.soda_caustica_flanges.repository.EventoTelemetriaRepository.class);
+        var service=new EstadoTelemetriaService(sensores,eventos);
+        Sensor s=new Sensor();s.setId(1L);s.setTipo(TipoSensor.DETECCAO_GAS);s.setStatus(StatusSensor.INSTALADO);s.inicializarFaixasAdc();
+        org.mockito.Mockito.when(sensores.findParaAlterar(1L)).thenReturn(java.util.Optional.of(s));
+        LocalDateTime t=LocalDateTime.now();
+        service.registrar(s,400,t);s.registrarAmostraBancada(400,t);
+        String codigo=s.getTelemetriaOcorrencia();assertNotNull(codigo);
+        service.configurarCinco(1L,450,550,650,850);
+        assertEquals(codigo,s.getTelemetriaOcorrencia());
+        service.registrar(s,400,t.plusSeconds(2));s.registrarAmostraBancada(400,t.plusSeconds(2));
+        assertNull(s.getTelemetriaOcorrencia());
+        var captor=org.mockito.ArgumentCaptor.forClass(EventoTelemetria.class);
+        org.mockito.Mockito.verify(eventos,org.mockito.Mockito.times(4)).save(captor.capture());
+        assertNull(captor.getAllValues().get(2).getDuracaoSegundos());
+        assertEquals(2L,captor.getAllValues().getLast().getDuracaoSegundos());
+    }
 }

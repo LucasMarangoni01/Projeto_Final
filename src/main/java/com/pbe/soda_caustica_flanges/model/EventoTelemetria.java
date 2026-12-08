@@ -38,7 +38,7 @@ public class EventoTelemetria {
         this.sensor=sensor; this.tipo=tipo; this.ocorridoEm=quando; this.valorBruto=valor; this.motivo=motivo;
         ocorrenciaCodigo=sensor.getTelemetriaOcorrencia();ocorrenciaInicio=sensor.getTelemetriaOcorrenciaInicio();
         flangesIdentificacao=sensor.getFlangesVinculadas().stream().map(f->f.getId()+":"+f.getNomeFlange()).collect(java.util.stream.Collectors.joining("; "));
-        if("FAIXA_ABAIXO_DO_LIMITE".equals(tipo)&&ocorrenciaInicio!=null)duracaoSegundos=Math.max(0,java.time.Duration.between(ocorrenciaInicio,quando).getSeconds());
+        if("FAIXA_ABAIXO_DO_LIMITE".equals(tipo)&&ocorrenciaInicio!=null&&motivo==null)duracaoSegundos=Math.max(0,java.time.Duration.between(ocorrenciaInicio,quando).getSeconds());
     }
     public String getMotivo(){return motivo;}
     public Long getId(){return id;}

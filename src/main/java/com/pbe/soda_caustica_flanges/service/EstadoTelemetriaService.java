@@ -46,7 +46,7 @@ public class EstadoTelemetriaService {
         s.setTelemetriaEstado("CONECTADO");
         String antiga=s.getTelemetriaFaixa();
         String nova=faixaCinco("CONECTADO".equals(anterior)?antiga:null,s,valor);
-        if((!Objects.equals(antiga,nova) || (FaixasAdc.nivel(nova)>0 && (s.getTelemetriaOcorrencia()==null || !"CONECTADO".equals(anterior)))) && !"NAO_CONFIGURADO".equals(nova)
+        if((!Objects.equals(antiga,nova) || (FaixasAdc.nivel(nova)>0 && (s.getTelemetriaOcorrencia()==null || !"CONECTADO".equals(anterior))) || (FaixasAdc.nivel(nova)==0 && s.getTelemetriaOcorrencia()!=null)) && !"NAO_CONFIGURADO".equals(nova)
                 && (!"ABAIXO_DO_LIMITE".equals(nova)||FaixasAdc.nivel(antiga)>0||s.getTelemetriaOcorrencia()!=null))
             registrarFaixa(s,nova,agora,valor,null);
         s.setTelemetriaFaixa(nova);
@@ -54,7 +54,7 @@ public class EstadoTelemetriaService {
     private void registrarFaixa(Sensor s,String nova,LocalDateTime agora,int valor,String motivo){
         if(FaixasAdc.nivel(nova)>0)s.iniciarOcorrencia(agora);
         eventos.save(new EventoTelemetria(s,"FAIXA_"+nova,agora,valor,motivo));
-        if(FaixasAdc.nivel(nova)==0)s.encerrarOcorrencia();
+        if(FaixasAdc.nivel(nova)==0&&motivo==null)s.encerrarOcorrencia();
     }
     private void registrarEvento(Sensor s,String tipo,LocalDateTime agora,Integer valor){
         eventos.save(new EventoTelemetria(s,tipo,agora,valor));
