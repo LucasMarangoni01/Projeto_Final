@@ -49,6 +49,20 @@ class ReconhecimentoAdcTest {
         assertThrows(ResponseStatusException.class,()->service.registrarSilenciamento(externo.getEmail(),30L));
         service.registrarSilenciamento(autorizado.getEmail(),30L);assertNotNull(e.getSilenciadoEm());
         assertEquals("ELEVADA",s.getTelemetriaFaixa());
+        // Outra ocorrência crítica termina antes de o operador reconhecê-la.
+        EventoTelemetria posterior=new EventoTelemetria(s,"FAIXA_EMERGENCIA",agora.plusSeconds(1),900);
+        campo.set(posterior,31L);
+        s.registrarAmostraBancada(100,agora.plusSeconds(2));s.setTelemetriaFaixa("ABAIXO_DO_LIMITE");
+        when(eventos.findCriticosPendentes(eq(20L),any())).thenReturn(List.of(posterior));
+        when(eventos.findParaReconhecer(31L)).thenReturn(Optional.of(posterior));
+        var pendente=service.alertasAtivos(autorizado.getEmail()).getFirst();
+        assertEquals("PENDENTE_RECONHECIMENTO",pendente.situacao());assertEquals(100,pendente.valor());
+        assertEquals(900,pendente.valorIdentificacao());assertTrue(pendente.descricao().contains("faixa normal"));
+        assertThrows(ResponseStatusException.class,()->service.reconhecer(externo.getEmail(),31L));
+        assertThrows(ResponseStatusException.class,()->service.registrarSilenciamento(autorizado.getEmail(),31L));
+        service.reconhecer(autorizado.getEmail(),31L);assertNotNull(posterior.getReconhecidoEm());
+        assertTrue(service.alertasAtivos(autorizado.getEmail()).isEmpty());
+        assertEquals("ABAIXO_DO_LIMITE",s.getTelemetriaFaixa());assertEquals(100,s.getUltimoValorBruto());
         verifyNoInteractions(amostras);
     }
 }

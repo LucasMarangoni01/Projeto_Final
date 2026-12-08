@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {ativos,nivel,pendentes,novosCriticos,requerReconhecimento,duracao,ordenar}=require('../src/main/resources/static/js/emergencia-adc.js');
+const {ativos,visiveis,nivel,pendentes,novosCriticos,requerReconhecimento,duracao,ordenar}=require('../src/main/resources/static/js/emergencia-adc.js');
 const a=(chave,gravidade,situacao='ATIVO',reconhecidoEm=null)=>({chave,gravidade,situacao,reconhecidoEm});
 test('histórico não dispara alarme e comunicação não é emergência ADC',()=>{
     const lista=ativos([a('1','CRITICO','RESOLVIDO'),a('2','SEM_COMUNICACAO')]);
@@ -21,4 +21,14 @@ test('crítico tem prioridade, reconhecimento não silencia, silenciar não afet
     assert.equal(requerReconhecimento([a('sem-evento','CRITICO')]),false);
     assert.equal(duracao(3661),'1h 01min 01s');
     assert.equal(duracao(null),'Não disponível');
+});
+
+test('evento estabilizado permanece visível e reconhecível sem alarme ativo',()=>{
+    const p={...a('7','CRITICO','PENDENTE_RECONHECIMENTO'),eventoId:7};
+    assert.equal(visiveis([p]).length,1);
+    assert.equal(ativos([p]).length,0);
+    assert.equal(pendentes([p],new Set()).length,0);
+    assert.equal(requerReconhecimento([p]),true);
+    assert.equal(visiveis([{...p,reconhecidoEm:'data'}]).length,0);
+    assert.equal(visiveis([a('8','CRITICO','RESOLVIDO')]).length,0);
 });

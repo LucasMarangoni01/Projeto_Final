@@ -72,11 +72,34 @@ public class PainelTelemetriaService {
                 alertas.add(new Alerta(chave,d.codigo(),d.flanges(),gravidade(atual),"ATIVO",d.leitura(),
                         ultimo==null?d.ultimaComunicacao():ultimo.getOcorridoEm().toString(),descricao(atual)+(ultimo==null?"":motivo(ultimo)),d.ultimaComunicacao(),ultimo==null?null:ultimo.getId(),ultimo==null||ultimo.getReconhecidoEm()==null?null:ultimo.getReconhecidoEm().toString(),s.getTelemetriaLimiteElevado(),ultimo==null?null:ultimo.getValorBruto(),segundos(ultimo==null?s.getUltimaAmostraBancadaEm():ultimo.getOcorridoEm(),agora),s.getModelo(),s.getTelemetriaLimiteEmergencia(),ultimo==null?null:ultimo.getReconhecidoPor(),s.getTelemetriaOcorrencia(),segundos(s.getTelemetriaOcorrenciaInicio(),agora),ultimo==null||ultimo.getSilenciadoEm()==null?null:ultimo.getSilenciadoEm().toString()));
             }
+            // Ciência pendente não é uma condição crítica atual. Mantém eventos reais
+            // disponíveis para reconhecimento, inclusive depois de mudar de faixa.
+            Set<Long> pendentesIds=new HashSet<>();
+            for(EventoTelemetria e:eventos.findCriticosPendentes(s.getId(),inicio)){
+                if(e.getReconhecidoEm()!=null||ultimo!=null&&Objects.equals(ultimo.getId(),e.getId()))continue;
+                pendentesIds.add(e.getId());
+                String estadoAtual="CONECTADO".equals(d.comunicacao())
+                    ? switch(FaixasAdc.nivel(d.faixa())){
+                        case 0->"Leitura atual voltou à faixa normal configurada.";
+                        case 1->"Leitura atual na faixa de atenção.";
+                        case 2->"Leitura atual na faixa de advertência.";
+                        case 3->"Leitura atual na faixa crítica.";
+                        case 4->"Leitura atual na faixa de emergência.";
+                        default->"Leitura atual sem classificação.";
+                    }
+                    :"Comunicação indisponível ou aguardando dados; condição atual não confirmada.";
+                alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(e.getTipo()),
+                    "PENDENTE_RECONHECIMENTO",d.leitura(),e.getOcorridoEm().toString(),
+                    estadoAtual+" Reconheça o evento registrado anteriormente. "+motivo(e),d.ultimaComunicacao(),
+                    e.getId(),null,s.getTelemetriaLimiteElevado(),e.getValorBruto(),segundos(e.getOcorridoEm(),agora),
+                    s.getModelo(),s.getTelemetriaLimiteEmergencia(),null,e.getOcorrenciaCodigo(),e.getDuracaoSegundos(),
+                    e.getSilenciadoEm()==null?null:e.getSilenciadoEm().toString()));
+            }
             if(!incluirHistorico)continue;
             for(EventoTelemetria e:transicoes){
                 String tipo=e.getTipo();
                 if(!tipo.startsWith("FAIXA_")&&!tipo.equals("COMUNICACAO_INTERROMPIDA")&&!tipo.equals("COMUNICACAO_RESTABELECIDA"))continue;
-                if(atual!=null&&ultimo!=null&&Objects.equals(ultimo.getId(),e.getId()))continue;
+                if(pendentesIds.contains(e.getId())||atual!=null&&ultimo!=null&&Objects.equals(ultimo.getId(),e.getId()))continue;
                 String situacao;
                 if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")&&e.getMotivo()!=null)situacao="RECLASSIFICADO";
                 else if(tipo.equals("FAIXA_ABAIXO_DO_LIMITE")||tipo.equals("COMUNICACAO_RESTABELECIDA"))situacao="RESOLUCAO_REGISTRADA";
@@ -90,7 +113,7 @@ public class PainelTelemetriaService {
                 alertas.add(new Alerta("evento:"+e.getId(),d.codigo(),d.flanges(),gravidade(tipo),situacao,e.getValorBruto(),e.getOcorridoEm().toString(),descricao(tipo)+motivo(e),null,e.getId(),e.getReconhecidoEm()==null?null:e.getReconhecidoEm().toString(),null,e.getValorBruto(),null,s.getModelo(),null,e.getReconhecidoPor(),e.getOcorrenciaCodigo(),e.getDuracaoSegundos(),e.getSilenciadoEm()==null?null:e.getSilenciadoEm().toString()));
             }
         }
-        alertas.sort(Comparator.comparing((Alerta a)->!"ATIVO".equals(a.situacao()))
+        alertas.sort(Comparator.comparingInt((Alerta a)->"ATIVO".equals(a.situacao())?0:"PENDENTE_RECONHECIMENTO".equals(a.situacao())?1:2)
             .thenComparing(a->!"ATIVO".equals(a.situacao())?0:switch(a.gravidade()){case "EMERGENCIA"->0;case "CRITICO"->1;case "ADVERTENCIA"->2;case "ATENCAO"->3;default->4;})
             .thenComparing(Alerta::horario,Comparator.nullsLast(Comparator.reverseOrder())));
         Set<Long> monitoradas=dados.stream().flatMap(d->d.flanges().stream()).map(Vinculo::id).collect(Collectors.toSet());
@@ -105,7 +128,7 @@ public class PainelTelemetriaService {
         var ativos=consultar(email,null,false).alertas();
         if(ativos.stream().noneMatch(a->Objects.equals(a.eventoId(),id)
                 && java.util.Set.of("EMERGENCIA","CRITICO","ADVERTENCIA","ATENCAO").contains(a.gravidade())))
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Alerta ativo indisponível.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Alerta indisponível para reconhecimento.");
         EventoTelemetria evento=eventos.findParaReconhecer(id)
                 .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         evento.reconhecer(LocalDateTime.now(),email);
@@ -113,7 +136,7 @@ public class PainelTelemetriaService {
     }
     @Transactional
     public void registrarSilenciamento(String email,Long id){
-        if(consultar(email,null,false).alertas().stream().noneMatch(a->Objects.equals(a.eventoId(),id)
+        if(consultar(email,null,false).alertas().stream().noneMatch(a->"ATIVO".equals(a.situacao())&&Objects.equals(a.eventoId(),id)
                 && java.util.Set.of("ADVERTENCIA","CRITICO","EMERGENCIA").contains(a.gravidade())))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Alerta ativo indisponível.");
         eventos.findParaReconhecer(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)).registrarSilenciamento(LocalDateTime.now(),email);

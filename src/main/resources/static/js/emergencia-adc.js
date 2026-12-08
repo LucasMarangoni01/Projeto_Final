@@ -2,15 +2,16 @@
 (function(){
     'use strict';
     const ativos=lista=>lista.filter(a=>a.situacao==='ATIVO');
+    const visiveis=lista=>lista.filter(a=>a.situacao==='ATIVO'||(a.situacao==='PENDENTE_RECONHECIMENTO'&&!a.reconhecidoEm));
     const peso={EMERGENCIA:4,CRITICO:3,ADVERTENCIA:2,ATENCAO:1,SEM_COMUNICACAO:0};
     const grave=a=>(peso[a.gravidade]||0)>=3;
     const ordenar=lista=>[...lista].sort((a,b)=>(peso[b.gravidade]||0)-(peso[a.gravidade]||0)||String(b.horario||'').localeCompare(String(a.horario||'')));
     const nivel=lista=>ordenar(lista)[0]?.gravidade||'SEM_COMUNICACAO';
-    const pendentes=(lista,mudos)=>ordenar(lista.filter(a=>(peso[a.gravidade]||0)>=2&&!mudos.has(a.chave)));
-    const novosCriticos=lista=>lista.filter(a=>grave(a)&&!a.reconhecidoEm);
+    const pendentes=(lista,mudos)=>ordenar(ativos(lista).filter(a=>(peso[a.gravidade]||0)>=2&&!mudos.has(a.chave)));
+    const novosCriticos=lista=>visiveis(lista).filter(a=>grave(a)&&!a.reconhecidoEm);
     const requerReconhecimento=lista=>novosCriticos(lista).some(a=>a.eventoId!=null);
     const duracao=seg=>{if(seg==null||!Number.isFinite(seg))return 'Não disponível';const n=Math.max(0,Math.floor(seg));return Math.floor(n/3600)+'h '+String(Math.floor(n%3600/60)).padStart(2,'0')+'min '+String(n%60).padStart(2,'0')+'s';};
-    if(typeof module!=='undefined'&&module.exports)module.exports={ativos,nivel,pendentes,novosCriticos,requerReconhecimento,duracao,ordenar};
+    if(typeof module!=='undefined'&&module.exports)module.exports={ativos,visiveis,nivel,pendentes,novosCriticos,requerReconhecimento,duracao,ordenar};
     if(typeof document==='undefined')return;
     document.addEventListener('DOMContentLoaded',()=>{
         const root=document.getElementById('fg-adc-global');if(!root)return;
@@ -32,7 +33,7 @@
             abrindoAudio=true;
             try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')await ctx.resume();som=ctx.state==='running';status();tocar();}catch(_){status();}finally{abrindoAudio=false;}
         }
-        const podeFechar=()=>stale||!requerReconhecimento(lista);
+        const podeFechar=()=>!requerReconhecimento(lista);
         function confirmarFechamento(alvos=novosCriticos(lista)){
             if(!alvos.length){if(dialog.open)dialog.close();return;}
             alvoConfirmacao=alvos.filter(a=>a.eventoId!=null);if(!alvoConfirmacao.length||stale){$('feedback').textContent='Registro indisponível. Use os atalhos essenciais; não é possível confirmar ciência agora.';return;}
@@ -50,7 +51,7 @@
         function atualizarTempo(){for(const node of $('items').querySelectorAll('[data-adc-tempo]')){const a=lista.find(x=>x.chave===node.dataset.adcTempo);node.textContent='Tempo decorrido: '+duracao(a?.segundosDecorridos==null?null:a.segundosDecorridos+(stale?0:Math.max(0,(performance.now()-recebidoEm)/1000)));}}
         function stop(){for(const n of nodes){try{n.stop();}catch(_){}}nodes=[];ultimaChave=null;}
         function status(){
-            const p=pendentes(lista,mudos),tem=lista.some(a=>(peso[a.gravidade]||0)>=2);
+            const p=pendentes(lista,mudos),tem=ativos(lista).some(a=>(peso[a.gravidade]||0)>=2);
             const msg=stale?'Consulta indisponível · áudio pausado':!som?(preferenciaSom?'Som ADC aguardando permissão do navegador':'Som ADC desativado — ative para ouvir'):ctx?.state!=='running'?'Áudio bloqueado pelo navegador — ative novamente':!tem?'Som ADC ativado':!p.length?'Silenciado · alerta visual permanece':operacionalSonoro?'Som ADC em espera · alarme operacional prioritário':'Som ADC ativado · alerta ativo';
             document.querySelectorAll('[data-adc-audio]').forEach(b=>{b.textContent=som&&ctx?.state==='running'?'Desativar som ADC':'Ativar som ADC';b.setAttribute('aria-pressed',String(som&&ctx?.state==='running'));});
             document.querySelectorAll('[data-adc-mute]').forEach(b=>b.disabled=!som||!p.length||stale);
@@ -86,25 +87,28 @@
             }catch(_){$('feedback').textContent='Não foi possível reconhecer. Confira a conexão e o estado atual.';b.disabled=false;}
         }
         function render(){
-            const n=nivel(lista),tem=lista.length>0,criticos=lista.filter(grave).length;
+            const aoVivo=ativos(lista),n=nivel(aoVivo),tem=lista.length>0,criticos=aoVivo.filter(grave).length;
+            const pend=lista.filter(a=>a.situacao==='PENDENTE_RECONHECIMENTO').length;
+            const soPendente=pend>0&&criticos===0;
+            const nivelModal=soPendente?'RECONHECIMENTO':nivel(lista);
             if(!tem&&!stale&&confirmacao.open&&!confirmando)confirmacao.close();
             const emergencia=criticos>0&&!stale;
             document.documentElement.dataset.fgAdcEmergencia=String(emergencia);
             $('frame').hidden=!emergencia;
-            $('critical-count').textContent=stale?'Estado desconhecido':criticos+' '+(criticos===1?'crítico ativo':'críticos ativos');
-            $('subtitle').textContent=stale?'Último estado conhecido · consulta indisponível':emergencia?'Prioridade máxima · '+criticos+' '+(criticos===1?'condição crítica':'condições críticas')+' na área monitorada':tem?'Monitoramento ambiental · '+lista.length+' aviso(s) ativo(s)':'Nenhum aviso ativo';
+            $('critical-count').textContent=stale?'Estado desconhecido':criticos+' '+(criticos===1?'crítico ativo':'críticos ativos')+(pend?' · '+pend+' pendente(s)':'');
+            $('subtitle').textContent=stale?'Último estado conhecido · consulta indisponível':emergencia?'Prioridade máxima · '+criticos+' '+(criticos===1?'condição crítica':'condições críticas')+' na área monitorada':soPendente?'Evento anterior registrado · reconhecimento pendente':tem?'Monitoramento ambiental · '+aoVivo.length+' aviso(s) ativo(s)':'Nenhum aviso ativo';
             const exige=requerReconhecimento(lista)&&!stale;
-            $('level-counts').textContent=['EMERGENCIA','CRITICO','ADVERTENCIA','ATENCAO','SEM_COMUNICACAO'].map(g=>({EMERGENCIA:'Emergência',CRITICO:'Crítico',ADVERTENCIA:'Advertência',ATENCAO:'Atenção',SEM_COMUNICACAO:'Comunicação'}[g])+': '+lista.filter(a=>a.gravidade===g).length).join(' · ');
+            $('level-counts').textContent=['EMERGENCIA','CRITICO','ADVERTENCIA','ATENCAO','SEM_COMUNICACAO'].map(g=>({EMERGENCIA:'Emergência',CRITICO:'Crítico',ADVERTENCIA:'Advertência',ATENCAO:'Atenção',SEM_COMUNICACAO:'Comunicação'}[g])+': '+aoVivo.filter(a=>a.gravidade===g).length).join(' · ')+(pend?' · '+pend+' aguardando reconhecimento':'');
             $('required').textContent=exige?'RECONHECIMENTO NECESSÁRIO — confirme ciência de cada alerta crítico. O reconhecimento não normaliza a leitura.':'';
             $('required').hidden=!exige;
             dialog.dataset.required=String(exige);
             dialog.querySelector('[data-adc-follow]').disabled=false;
             if(!exige&&dialog.dataset.inicial==='true'&&!stale){dialog.dataset.inicial='false';if(dialog.open)dialog.close();}
             strip.hidden=!tem&&!stale;
-            strip.dataset.nivel=n;dialog.dataset.nivel=n;strip.dataset.stale=String(stale);dialog.dataset.stale=String(stale);
-            $('strip-title').textContent=stale?'Monitoramento ADC indisponível · último estado conhecido':n==='EMERGENCIA'?'EMERGÊNCIA — ANORMALIDADE AMBIENTAL':n==='CRITICO'?'ALERTA CRÍTICO — ANORMALIDADE AMBIENTAL':n==='ADVERTENCIA'?'ADVERTÊNCIA — LEITURA ADC ELEVADA':n==='ATENCAO'?'ATENÇÃO — LEITURA ADC ELEVADA':'AVISO — SEM COMUNICAÇÃO';
-            $('title').textContent=n==='CRITICO'?'ALERTA CRÍTICO — ANORMALIDADE AMBIENTAL':n==='ATENCAO'?'ATENÇÃO — ANORMALIDADE AMBIENTAL':'SEM COMUNICAÇÃO';
-            document.querySelectorAll('.fg-adc-nav-count').forEach(e=>{e.hidden=!tem&&!stale;e.dataset.nivel=stale?'SEM_COMUNICACAO':n;e.textContent=stale?'ADC ?':criticos>0?criticos+' CRÍT.':lista.length+' ADC';e.closest('a')?.setAttribute('data-adc-nivel',tem&&!stale?n:'');});
+            strip.dataset.nivel=soPendente?'RECONHECIMENTO':n;dialog.dataset.nivel=nivelModal;strip.dataset.stale=String(stale);dialog.dataset.stale=String(stale);
+            $('strip-title').textContent=stale?'Monitoramento ADC indisponível · último estado conhecido':soPendente?'OCORRÊNCIA REGISTRADA — AGUARDANDO RECONHECIMENTO':n==='EMERGENCIA'?'EMERGÊNCIA — ANORMALIDADE AMBIENTAL':n==='CRITICO'?'ALERTA CRÍTICO — ANORMALIDADE AMBIENTAL':n==='ADVERTENCIA'?'ADVERTÊNCIA — LEITURA ADC ELEVADA':n==='ATENCAO'?'ATENÇÃO — LEITURA ADC ELEVADA':'AVISO — SEM COMUNICAÇÃO';
+            $('title').textContent=soPendente?'OCORRÊNCIA REGISTRADA — AGUARDANDO RECONHECIMENTO':n==='EMERGENCIA'?'EMERGÊNCIA — ANORMALIDADE AMBIENTAL':n==='CRITICO'?'ALERTA CRÍTICO — ANORMALIDADE AMBIENTAL':n==='ADVERTENCIA'?'ADVERTÊNCIA — LEITURA ADC ELEVADA':n==='ATENCAO'?'ATENÇÃO — ANORMALIDADE AMBIENTAL':'SEM COMUNICAÇÃO';
+            document.querySelectorAll('.fg-adc-nav-count').forEach(e=>{e.hidden=!tem&&!stale;e.dataset.nivel=stale?'SEM_COMUNICACAO':soPendente?'RECONHECIMENTO':n;e.textContent=stale?'ADC ?':criticos>0?criticos+' CRÍT.':pend>0?pend+' PEND.':aoVivo.length+' ADC';e.closest('a')?.setAttribute('data-adc-nivel',tem&&!stale?n:'');});
             // Preservar foco e botões durante as consultas frequentes.
             const host=$('items'),existentes=new Map([...host.children].map(e=>[e.dataset.chave,e]));
             let posicao=0;
@@ -124,7 +128,7 @@
                 }
                 if(host.children[posicao]!==card)host.insertBefore(card,host.children[posicao]||null);
                 posicao++;
-                existentes.delete(a.chave);card.dataset.nivel=a.gravidade;
+                existentes.delete(a.chave);card.dataset.nivel=a.situacao==='PENDENTE_RECONHECIMENTO'?'RECONHECIMENTO':a.gravidade;
                 const c=card.children;
                 c[0].textContent=a.codigo+(a.modelo?' · '+a.modelo:'')+' · '+({EMERGENCIA:'EMERGÊNCIA',ADVERTENCIA:'ADVERTÊNCIA',CRITICO:'CRÍTICO',ATENCAO:'ATENÇÃO',SEM_COMUNICACAO:'SEM COMUNICAÇÃO'}[a.gravidade]||a.gravidade);
                 c[1].textContent='Flanges na área monitorada: '+a.flanges.map(f=>f.nome).join(', ');
@@ -132,7 +136,7 @@
                 c[3].textContent=(a.gravidade==='SEM_COMUNICACAO'?'Último valor conhecido: ':'Leitura atual: ')+(a.valor??'—')+' ADC · Última comunicação: '+date(a.ultimaComunicacao);
                 c[4].textContent='Limite '+(a.gravidade==='EMERGENCIA'?'emergência':'crítico')+' atual: '+((a.gravidade==='EMERGENCIA'?a.limiteEmergencia:a.limiteCritico)??'—')+' ADC · Valor na identificação: '+(a.valorIdentificacao??'—')+' ADC';
                 c[5].textContent='Identificado em: '+date(a.horario)+(a.ocorrenciaCodigo?' · Ocorrência '+a.ocorrenciaCodigo:'');
-                c[7].textContent=stale?'Estado atual desconhecido · último registro disponível':a.reconhecidoEm?'EM ACOMPANHAMENTO · Reconhecido em '+date(a.reconhecidoEm):'NOVA OCORRÊNCIA · '+a.descricao;
+                c[7].textContent=stale?'Estado atual desconhecido · último registro disponível':a.situacao==='PENDENTE_RECONHECIMENTO'?'AGUARDANDO RECONHECIMENTO · '+a.descricao:a.reconhecidoEm?'EM ACOMPANHAMENTO · Reconhecido em '+date(a.reconhecidoEm):'NOVA OCORRÊNCIA · '+a.descricao;
                 if(mudos.has(a.chave))c[7].textContent+=' · Alarme silenciado nesta aba';
                 if(c[8]){c[8].disabled=Boolean(a.reconhecidoEm)||stale;c[8].textContent=a.reconhecidoEm?'Reconhecido':grave(a)?'Reconhecer emergência':'Reconhecer alerta';}
             }
@@ -141,7 +145,7 @@
             atualizarTempo();status();
         }
         function receber(valores){
-            const novos=ordenar(ativos(valores));const keys=new Set(novos.map(a=>a.chave));for(const k of avisados)if(!keys.has(k))avisados.delete(k);
+            const novos=ordenar(visiveis(valores));const keys=new Set(novos.map(a=>a.chave));for(const k of avisados)if(!keys.has(k))avisados.delete(k);
             mudos=new Set([...mudos].filter(k=>keys.has(k)));
             const antes=new Set(lista.filter(grave).map(a=>a.chave));
             lista=novos;stale=false;recebidoEm=performance.now();

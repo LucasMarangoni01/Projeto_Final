@@ -13,9 +13,9 @@ document.addEventListener('DOMContentLoaded',()=>{
         const list=Array.isArray(alerts)?alerts:[];
         const host=get('alerts');if(!host)return;
         host.replaceChildren(...list.map(a=>{
-            const row=el('article',null,'fg-t-alert');row.dataset.gravidade=a.gravidade;row.dataset.ativo=String(a.situacao==='ATIVO');
+            const row=el('article',null,'fg-t-alert');row.dataset.gravidade=a.gravidade;row.dataset.ativo=String(a.situacao==='ATIVO');row.dataset.pendente=String(a.situacao==='PENDENTE_RECONHECIMENTO');
             row.append(el('strong',a.codigo+' · '+({EMERGENCIA:'ADC emergência',ADVERTENCIA:'ADC advertência',CRITICO:'ADC crítico',ATENCAO:'ADC atenção',SEM_COMUNICACAO:'Sem comunicação',INFORMATIVO:'Informativo'}[a.gravidade]||a.gravidade)),
-                el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',RESOLVIDO:'RESOLVIDO',RECLASSIFICADO:'RECLASSIFICADO POR CONFIGURAÇÃO',FAIXA_ALTERADA:'FAIXA ALTERADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
+                el('span',({ATIVO:'ATIVO',PENDENTE_RECONHECIMENTO:'AGUARDANDO RECONHECIMENTO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',RESOLVIDO:'RESOLVIDO',RECLASSIFICADO:'RECLASSIFICADO POR CONFIGURAÇÃO',FAIXA_ALTERADA:'FAIXA ALTERADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
                 el('span','Área: '+a.flanges.map(f=>f.nome).join(', ')),
                 el('span',(a.gravidade==='SEM_COMUNICACAO'?'Último ADC: ':'ADC: ')+(a.valor??'—')+' · '+date(a.horario)),
                 el('p',a.descricao));if(a.reconhecidoEm)row.append(el('span','Reconhecido em '+date(a.reconhecidoEm)));if(a.situacao==='ATIVO')row.append(el('span','Última comunicação: '+date(a.ultimaComunicacao)));return row;
