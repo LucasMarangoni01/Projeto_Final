@@ -13,6 +13,10 @@ public class ConfiguracaoSerial {
     public ConfiguracaoSerial(String porta,Long sensorId,String conta,boolean automatica){
         this.porta=porta;this.sensorId=sensorId;this.conta=conta;this.automatica=automatica;
     }
+    public ConfiguracaoSerial(Long id,String porta,Long sensorId,String conta,boolean automatica){
+        this(porta,sensorId,conta,automatica);this.id=id;
+    }
+    public Long getId(){return id;}
     public String getPorta(){return porta;}
     public Long getSensorId(){return sensorId;}
     public String getConta(){return conta;}

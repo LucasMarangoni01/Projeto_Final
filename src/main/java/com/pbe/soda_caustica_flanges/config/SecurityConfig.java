@@ -153,7 +153,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/alertas/*/normalizar")
                         .hasRole("ADMIN")
 
-                        .requestMatchers("/api/arduino/**").hasRole("ADMIN")
+                        .requestMatchers("/conexoes-arduino", "/api/arduino/**").hasRole("ADMIN")
                         .requestMatchers("/api/monitoramento/testes", "/api/monitoramento/testes/**").denyAll()
                         .requestMatchers(HttpMethod.GET, "/api/monitoramento/alarmes").hasAnyRole("ADMIN", "USER")
                         .requestMatchers(HttpMethod.POST, "/api/monitoramento/alarmes/*/atender", "/api/monitoramento/alarmes/*/reconhecer").hasAnyRole("ADMIN", "USER")

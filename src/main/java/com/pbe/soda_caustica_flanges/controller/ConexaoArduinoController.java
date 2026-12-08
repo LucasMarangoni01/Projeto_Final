@@ -29,19 +29,23 @@ public class ConexaoArduinoController {
         catch(RuntimeException|LinkageError e){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Não foi possível listar as portas. Confira as permissões locais.");}
     }
     @GetMapping("/estado")
-    public ResponseEntity<ConexaoArduinoService.Estado> estado(Authentication auth,HttpServletRequest req){
-        verificar(auth,req);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(conexao.estado());
+    public ResponseEntity<List<ConexaoArduinoService.Estado>> estado(Authentication auth,HttpServletRequest req){
+        verificar(auth,req);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(conexao.estados());
+    }
+    @GetMapping("/resumo")
+    public ResponseEntity<ConexaoArduinoService.Resumo> resumo(Authentication auth,HttpServletRequest req){
+        verificar(auth,req);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(conexao.resumo());
     }
     @PostMapping("/conectar")
     public ResponseEntity<ConexaoArduinoService.Estado> conectar(Authentication auth,HttpServletRequest req,@RequestBody Pedido pedido){
         String email=verificar(auth,req);
         try{return ResponseEntity.ok().body(conexao.conectar(email,pedido.porta(),pedido.sensorId(),pedido.automatica()));}
         catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,e.getMessage());}
-        catch(IllegalStateException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"Desconecte a sessão atual ou atualize a lista de portas.");}
+        catch(IllegalStateException e){throw new ResponseStatusException(HttpStatus.CONFLICT,e.getMessage());}
         catch(LinkageError e){throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Biblioteca serial indisponível.");}
     }
-    @PostMapping("/desconectar")
-    public ResponseEntity<ConexaoArduinoService.Estado> desconectar(Authentication auth,HttpServletRequest req){
-        verificar(auth,req);return ResponseEntity.ok().body(conexao.desconectar());
+    @PostMapping("/{id}/desconectar")
+    public ResponseEntity<ConexaoArduinoService.Estado> desconectar(Authentication auth,HttpServletRequest req,@PathVariable Long id){
+        verificar(auth,req);try{return ResponseEntity.ok().body(conexao.desconectar(id));}catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.NOT_FOUND,e.getMessage());}
     }
 }

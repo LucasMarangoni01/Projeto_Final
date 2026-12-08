@@ -1,7 +1,5 @@
 package com.pbe.soda_caustica_flanges.service;
-
 import com.pbe.soda_caustica_flanges.integration.PortasArduino;
-import com.pbe.soda_caustica_flanges.model.ConfiguracaoSerial;
 import com.pbe.soda_caustica_flanges.repository.ConfiguracaoSerialRepository;
 import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
@@ -9,36 +7,36 @@ import java.util.List;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
-
 class ConexaoArduinoServiceTest {
-    @Test void sessaoUnicaRecebeReconectaEDesconecta(){
+    @Test void doisArduinosIndependentesSemDuplicarPortaOuSensor(){
         var portas=mock(PortasArduino.class);var auth=mock(AutorizacaoSerialService.class);
         var telemetria=mock(TelemetriaBancadaService.class);var configs=mock(ConfiguracaoSerialRepository.class);
-        var primeira=mock(PortasArduino.Conexao.class);var segunda=mock(PortasArduino.Conexao.class);
+        var a=mock(PortasArduino.Conexao.class);var b=mock(PortasArduino.Conexao.class);var reconectado=mock(PortasArduino.Conexao.class);
         var service=spy(new ConexaoArduinoService(portas,auth,telemetria,configs));
         try{
             doReturn(1000L).when(service).agoraMillis();
-            when(portas.listar()).thenReturn(List.of(new PortasArduino.Porta("COM3","Arduino")));
-            when(portas.abrir("COM3")).thenReturn(primeira,segunda);
-            when(auth.autorizar("admin",1L)).thenReturn(new AutorizacaoSerialService.Permissao(1L,"SENSOR-0001","hash"));
+            when(portas.listar()).thenReturn(List.of(new PortasArduino.Porta("COM3","Arduino"),new PortasArduino.Porta("COM4","Arduino")));
+            when(portas.abrir("COM3")).thenReturn(a,reconectado);when(portas.abrir("COM4")).thenReturn(b);
+            when(auth.autorizar("admin",1L)).thenReturn(new AutorizacaoSerialService.Permissao(1L,"SENSOR-0001","hash1"));
+            when(auth.autorizar("admin",2L)).thenReturn(new AutorizacaoSerialService.Permissao(2L,"SENSOR-0002","hash2"));
             when(auth.administradorAtivo("admin")).thenReturn(true);
-            when(telemetria.receberSerialLocal(eq(1L),eq("admin"),eq("hash"),eq(74),anyString(),anyLong())).thenReturn(true);
-            when(primeira.ler(any(byte[].class))).thenAnswer(inv->{
-                byte[] b="\n74\r\n".getBytes(StandardCharsets.US_ASCII);
-                System.arraycopy(b,0,inv.getArgument(0),0,b.length);return b.length;
-            }).thenReturn(-1);
+            when(telemetria.receberSerialLocal(anyLong(),eq("admin"),anyString(),anyInt(),anyString(),anyLong())).thenReturn(true);
+            when(a.ler(any(byte[].class))).thenAnswer(inv->{byte[] bytes="\n74\n".getBytes(StandardCharsets.US_ASCII);System.arraycopy(bytes,0,inv.getArgument(0),0,bytes.length);return bytes.length;}).thenReturn(-1);
+            when(b.ler(any(byte[].class))).thenAnswer(inv->{byte[] bytes="\n125\n".getBytes(StandardCharsets.US_ASCII);System.arraycopy(bytes,0,inv.getArgument(0),0,bytes.length);return bytes.length;});
             service.conectar("admin","COM3",1L,true);
             service.conectar("admin","COM3",1L,true);
+            assertThrows(IllegalStateException.class,()->service.conectar("admin","COM3",2L,false));
             assertThrows(IllegalStateException.class,()->service.conectar("admin","COM4",1L,false));
-            service.ciclo();assertEquals("AGUARDANDO_LEITURA",service.estado().estado());
-            service.ciclo();assertEquals("RECEBENDO_DADOS",service.estado().estado());assertEquals(74,service.estado().ultimaLeitura());
-            service.ciclo();assertEquals("SEM_COMUNICACAO",service.estado().estado());assertEquals(74,service.estado().ultimaLeitura());
-            verify(primeira).close();service.ciclo();verify(portas,times(1)).abrir("COM3");
-            doReturn(4001L).when(service).agoraMillis();service.ciclo();
-            assertEquals("AGUARDANDO_LEITURA",service.estado().estado());verify(portas,times(2)).abrir("COM3");
-            service.desconectar();service.ciclo();verify(segunda).close();assertFalse(service.estado().solicitado());assertFalse(service.estado().automatica());
-            verify(telemetria,times(1)).receberSerialLocal(eq(1L),eq("admin"),eq("hash"),eq(74),anyString(),anyLong());
-            verify(configs).save(argThat(c->c instanceof ConfiguracaoSerial&&!c.isAutomatica()));
+            service.conectar("admin","COM4",2L,false);
+            service.ciclo(1L);service.ciclo(2L);assertEquals(2,service.resumo().aguardando());
+            service.ciclo(1L);service.ciclo(2L);assertEquals(2,service.resumo().recebendo());
+            verify(telemetria).receberSerialLocal(eq(1L),eq("admin"),eq("hash1"),eq(74),anyString(),anyLong());
+            verify(telemetria).receberSerialLocal(eq(2L),eq("admin"),eq("hash2"),eq(125),anyString(),anyLong());
+            service.ciclo(1L);assertEquals(1,service.resumo().semComunicacao());assertEquals(1,service.resumo().recebendo());
+            verify(a).close();doReturn(4001L).when(service).agoraMillis();service.ciclo(1L);
+            assertEquals(1,service.resumo().aguardando());service.desconectar(1L);service.ciclo(1L);service.ciclo(2L);
+            verify(reconectado).close();verify(b,never()).close();assertEquals(1,service.resumo().recebendo());
+            verify(telemetria,times(2)).receberSerialLocal(eq(2L),eq("admin"),eq("hash2"),eq(125),anyString(),anyLong());
         }finally{service.encerrar();}
     }
 }

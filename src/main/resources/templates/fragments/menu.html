@@ -27,6 +27,7 @@
                         Alertas <span class="nav-alert-counter" hidden aria-hidden="true">0</span><span class="fg-adc-nav-count" hidden></span>
                     </a></li>
                     <li><a class="nav-link" th:href="@{/relatorios}">Relatórios</a></li>
+                    <li th:if="${usuarioLogado.role.name() == 'ADMIN' and @environment.getProperty('app.telemetria.serial.enabled','false') == 'true'}"><a class="nav-link" th:href="@{/conexoes-arduino}">Conexões Arduino</a></li>
                     <li>
                         <details class="nav-dropdown">
                             <summary>Operação <span class="nav-chevron"></span></summary>
@@ -126,6 +127,7 @@
                         <a th:if="${usuarioLogado.role.name() == 'ADMIN'}"
                            th:href="@{/analises}" class="mobile-menu-link">Análises</a>
                         <a th:href="@{/relatorios}" class="mobile-menu-link">Relatórios</a>
+                        <a th:if="${usuarioLogado.role.name() == 'ADMIN' and @environment.getProperty('app.telemetria.serial.enabled','false') == 'true'}" th:href="@{/conexoes-arduino}" class="mobile-menu-link">Conexões Arduino</a>
                         <a th:href="@{/funcionario/listagem}" class="mobile-menu-link">Funcionários</a>
                         <a th:href="@{/manutencao/listagem}" class="mobile-menu-link">Manutenções</a>
                         <a th:href="@{/guia}" class="mobile-menu-link">Guia</a>

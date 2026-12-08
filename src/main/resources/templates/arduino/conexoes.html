@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conexões Arduino | FlangeGuard</title>
+<meta name="_csrf" th:content="${_csrf.token}"><meta name="_csrf_header" th:content="${_csrf.headerName}">
+<link rel="stylesheet" th:href="@{/style.css}"><link rel="stylesheet" th:href="@{/menu.css}"><link rel="stylesheet" th:href="@{/theme.css}"><link rel="stylesheet" th:href="@{/css/telemetria.css}">
+<script th:src="@{/theme.js}"></script></head>
+<body><div th:replace="~{fragments/menu :: menu}"></div>
+<main class="fg-arduino-page" data-arduino-panel>
+    <header class="fg-arduino-page-head"><div><span class="fg-t-tag">HARDWARE · USB LOCAL</span><h1>Conexões Arduino</h1><p>Associe cada Arduino físico a um sensor cadastrado. Cada conexão funciona de forma independente.</p></div><a class="fg-t-button" th:href="@{/}">Voltar ao Dashboard</a></header>
+    <section class="fg-telemetria"><div class="fg-t-head"><h2>Conectar um Arduino</h2><button type="button" class="fg-t-button" data-arduino-detectar>Detectar dispositivos</button></div>
+        <div class="fg-arduino-form">
+            <label>Porta serial<select class="fg-t-select" data-arduino-porta></select></label>
+            <label>Sensor vinculado<select class="fg-t-select" data-arduino-sensor></select></label>
+            <div><small>Velocidade</small><strong>9600 baud · 8N1</strong></div>
+        </div>
+        <p data-arduino-area class="fg-t-caption"></p>
+        <label><input type="checkbox" data-arduino-auto> Conectar automaticamente ao iniciar</label>
+        <div class="fg-arduino-actions"><button type="button" class="fg-t-button fg-arduino-primary" data-arduino-conectar disabled>Conectar Arduino</button><p data-arduino-msg role="status"></p></div>
+        <p class="fg-t-caption">Feche o Monitor Serial da Arduino IDE e qualquer ponte que esteja utilizando a mesma porta.</p>
+    </section>
+    <section class="fg-telemetria"><div class="fg-t-head"><h2>Conexões registradas</h2><strong data-arduino-status role="status">Consultando...</strong></div>
+        <div class="fg-arduino-table-wrap"><table class="fg-arduino-table"><thead><tr><th>Porta</th><th>Sensor</th><th>Comunicação</th><th>Última leitura</th><th>Horário</th><th>Ações</th></tr></thead><tbody data-arduino-rows></tbody></table></div>
+        <p class="fg-t-caption">A remoção de um cabo não interrompe as demais conexões. Leituras anteriores permanecem no histórico. ADC bruto não confirma vazamento de soda cáustica.</p>
+    </section>
+</main><script th:src="@{/menu.js}" defer></script><script th:src="@{/js/conexao-arduino.js}" defer></script></body></html>

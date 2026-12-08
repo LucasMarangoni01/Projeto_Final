@@ -1104,7 +1104,7 @@
             </a>
         </div>
 
-        <div th:if="${ehAdmin and @environment.getProperty('app.telemetria.serial.enabled','false') == 'true'}" th:insert="~{fragments/conexao-arduino :: painel}"></div>
+        <div th:if="${ehAdmin and @environment.getProperty('app.telemetria.serial.enabled','false') == 'true'}" th:insert="~{fragments/conexao-arduino :: resumo}"></div>
         <div th:replace="~{fragments/telemetria :: painel}"></div>
         <div class="body-row" id="mapa-monitoramento">
 

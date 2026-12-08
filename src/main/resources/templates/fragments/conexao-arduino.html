@@ -1,16 +1,5 @@
 <!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org"><body>
-<section th:fragment="painel" class="fg-telemetria" id="conexao-arduino" data-arduino-panel>
-    <div class="fg-t-head"><div><span class="fg-t-tag">USB LOCAL · ARDUINO UNO</span><h2>Conexão Arduino</h2></div><strong data-arduino-status role="status">Consultando...</strong></div>
-    <p class="fg-t-caption">Conecte o cabo USB. Selecione a porta e um sensor vinculado a uma flange ativa. Não precisa abrir o PowerShell.</p>
-    <div class="fg-t-grid">
-        <div class="fg-t-box"><label>Porta serial <select class="fg-t-select" data-arduino-porta aria-label="Porta serial"></select></label>
-        <button class="fg-t-button" type="button" data-arduino-detectar>Detectar dispositivos</button>
-        <label class="fg-t-inline">Sensor vinculado <select class="fg-t-select" data-arduino-sensor aria-label="Sensor vinculado"></select></label>
-        <p class="fg-t-caption" data-arduino-area></p><p>9600 baud · 8N1</p>
-        <label><input type="checkbox" data-arduino-auto> Conectar automaticamente ao iniciar</label>
-        <div class="fg-t-head" style="margin-top:12px"><button type="button" class="fg-t-button fg-arduino-primary" data-arduino-conectar disabled>Conectar Arduino</button></div>
-        </div>
-        <div class="fg-t-box"><h3>Última leitura da sessão</h3><strong data-arduino-valor style="font-size:32px">— ADC</strong><p data-arduino-hora class="fg-t-caption">Nenhuma leitura recebida.</p><p data-arduino-msg role="status"></p>
-        <small>ADC bruto, não ppm. Não comprova vazamento. O histórico permanece disponível na telemetria.</small></div>
-    </div>
+<section th:fragment="resumo" class="fg-telemetria fg-arduino-summary" data-arduino-summary>
+    <div class="fg-t-head"><div><span class="fg-t-tag">USB LOCAL</span><h2 data-arduino-summary-title role="status">Consultando conexões Arduino...</h2><p class="fg-t-caption" data-arduino-summary-detail></p></div>
+    <a class="fg-t-button fg-arduino-primary" th:href="@{/conexoes-arduino}">Gerenciar conexões</a></div>
 </section></body></html>
