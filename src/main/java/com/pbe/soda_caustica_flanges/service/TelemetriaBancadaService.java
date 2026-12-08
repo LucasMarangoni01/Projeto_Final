@@ -36,7 +36,7 @@ public class TelemetriaBancadaService {
 
     // Somente código Java local autorizado; não existe endpoint que aceite ADC por esta via.
     @Transactional
-    public boolean receberSerialLocal(Long id,String conta,LocalDateTime credencial,int valor,String mensagem,long coletada){
+    public boolean receberSerialLocal(Long id,String conta,String credencial,int valor,String mensagem,long coletada){
         if(valor<0||valor>1023||mensagem==null||!mensagem.matches("[A-Za-z0-9_-]{8,80}"))
             throw new IllegalArgumentException("Amostra serial inválida.");
         long agora=Instant.now().toEpochMilli();
@@ -44,7 +44,7 @@ public class TelemetriaBancadaService {
         Sensor sensor=sensores.findParaAlterar(id).orElseThrow(()->new IllegalArgumentException("Sensor indisponível."));
         if(!sensor.isVinculoGerenciavel()||sensor.isArquivado()||sensor.getStatus()!=StatusSensor.INSTALADO
                 ||!sensor.temFlangeAtiva()||sensor.getTokenHardwareHash()==null
-                ||credencial==null||!credencial.equals(sensor.getTokenHardwareGeradoEm()))
+                ||credencial==null||!credencial.equals(sensor.getTokenHardwareHash()))
             throw new IllegalArgumentException("Cadastro ou autorização alterado; conecte novamente.");
         if(!autorizacaoSerial.administradorAtivo(conta))throw new IllegalArgumentException("Autorização revogada.");
         TelemetriaDTO dados=new TelemetriaDTO();dados.setValorBruto(valor);dados.setIdMensagem(mensagem);dados.setColetadaEmEpochMs(coletada);

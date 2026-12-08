@@ -24,7 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
         properties = {
                 "spring.jpa.hibernate.ddl-auto=create-drop",
                 "spring.jpa.show-sql=false",
-                "app.mqtt.enabled=false"
+                "app.mqtt.enabled=false",
+                "app.telemetria.serial.enabled=false"
         })
 @EnabledIfEnvironmentVariable(named = "TEST_MYSQL_URL", matches = ".+")
 @Transactional

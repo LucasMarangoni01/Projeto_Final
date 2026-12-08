@@ -67,13 +67,14 @@ public class ConexaoArduinoService implements ApplicationRunner {
     }
     public List<PortasArduino.Porta> listar(){return portas.listar();}
     private void fechar(){if(conexao!=null){try{conexao.close();}catch(RuntimeException|LinkageError ignored){}conexao=null;}parser=null;}
+    long agoraMillis(){return System.currentTimeMillis();}
     private void tentarDepois(String motivo){
-        fechar();estado="SEM_COMUNICACAO";mensagem=motivo;proximaTentativa=System.currentTimeMillis()+3000;
+        fechar();estado="SEM_COMUNICACAO";mensagem=motivo;proximaTentativa=agoraMillis()+3000;
     }
     synchronized void ciclo(){
         if(!solicitado)return;
         try{
-            long agora=System.currentTimeMillis();
+            long agora=agoraMillis();
             if(conexao==null){
                 if(agora<proximaTentativa)return;
                 if(!autorizacao.administradorAtivo(conta)){solicitado=false;estado="ERRO";mensagem="Autorização revogada.";return;}
@@ -88,7 +89,7 @@ public class ConexaoArduinoService implements ApplicationRunner {
                 var valores=parser.receber(buffer,n);
                 // Igual à ponte: só a leitura completa mais recente do lote.
                 if(!valores.isEmpty()){
-                    int valor=valores.getLast();long coletada=System.currentTimeMillis();
+                    int valor=valores.getLast();long coletada=agoraMillis();
                     try{
                         if(telemetria.receberSerialLocal(sensorId,conta,permissao.credencial(),valor,UUID.randomUUID().toString(),coletada)){
                             ultimaLeitura=valor;ultimaLeituraEm=Instant.ofEpochMilli(coletada);ultimaLeituraMillis=coletada;

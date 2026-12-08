@@ -4,7 +4,6 @@ import com.pbe.soda_caustica_flanges.model.*;
 import com.pbe.soda_caustica_flanges.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -16,7 +15,7 @@ public class AutorizacaoSerialService {
         this.usuarios=usuarios;this.sensores=sensores;this.credenciais=credenciais;
     }
     public record Opcao(Long id,String codigo,String nome,List<String> flanges){}
-    public record Permissao(Long id,String codigo,LocalDateTime credencial){}
+    public record Permissao(Long id,String codigo,String credencial){}
     @Transactional(readOnly=true)
     public boolean administradorAtivo(String email){
         return email!=null&&usuarios.findByEmail(email).filter(u->u.isAtivo()&&u.getRole()==Role.ADMIN).isPresent();
@@ -37,6 +36,6 @@ public class AutorizacaoSerialService {
         if(!elegivel(s))throw new IllegalArgumentException("Associe o sensor a uma flange ativa.");
         // Inicializa apenas credenciais ausentes. Não altera credenciais HTTP existentes.
         if(s.getTokenHardwareHash()==null||s.getTokenHardwareGeradoEm()==null)credenciais.gerarTokenHardware(id);
-        return new Permissao(id,s.getCodigoIdentificacao(),s.getTokenHardwareGeradoEm());
+        return new Permissao(id,s.getCodigoIdentificacao(),s.getTokenHardwareHash());
     }
 }
