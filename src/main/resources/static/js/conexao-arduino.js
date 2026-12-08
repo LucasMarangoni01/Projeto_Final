@@ -11,17 +11,23 @@ document.addEventListener('DOMContentLoaded',()=>{
     const $=n=>panel.querySelector('[data-arduino-'+n+']'),porta=$('porta'),sensor=$('sensor'),auto=$('auto'),acao=$('conectar'),detectar=$('detectar'),rows=$('rows');
     let estados=[],inventario=[],portas=[],busy=false,consultando=false,carregado=false;
     const labels={DESCONECTADO:'Desconectado',CONECTANDO:'Conectando',AGUARDANDO_LEITURA:'Aguardando primeira leitura',RECEBENDO_DADOS:'Recebendo dados',SEM_COMUNICACAO:'Sem comunicação',ERRO:'Verifique a conexão'};
-    function opcoes(select,items,valor,rotulo){
-        const antigo=select.value,placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=items.length?'Selecione...':'Nenhum disponível';
-        select.replaceChildren(placeholder,...items.map(x=>{const o=document.createElement('option');o.value=valor(x);o.textContent=rotulo(x);return o;}));
-        if(antigo&&[...select.options].some(o=>o.value===antigo))select.value=antigo;else if(items.length===1)select.value=valor(items[0]);
+    function opcoes(select,items,valor,rotulo,indisponivel=()=>false,preferido=null){
+        const antigo=select.value,placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=items.some(x=>!indisponivel(x))?'Selecione...':'Nenhum disponível';
+        select.replaceChildren(placeholder,...items.map(x=>{const o=document.createElement('option');o.value=valor(x);o.textContent=rotulo(x);o.disabled=indisponivel(x);return o;}));
+        if(antigo&&[...select.options].some(o=>o.value===antigo&&!o.disabled))select.value=antigo;else if(preferido)select.value=valor(preferido);else if(items.filter(x=>!indisponivel(x)).length===1)select.value=valor(items.find(x=>!indisponivel(x)));
     }
     function area(){const s=inventario.find(x=>String(x.id)===sensor.value);$('area').textContent=s?'Área: '+s.flanges.join(', '):'Escolha um sensor instalado, vinculado a uma flange ativa.';}
     function controles(){porta.disabled=busy;sensor.disabled=busy;auto.disabled=busy;detectar.disabled=busy;acao.disabled=busy||!carregado||!porta.value||!sensor.value;}
     function atualizarOpcoes(){
         const reservadas=estados.filter(e=>e.solicitado);
-        opcoes(porta,portas.filter(p=>!reservadas.some(e=>e.porta.toLowerCase()===p.nome.toLowerCase())),x=>x.nome,x=>x.nome+' · '+x.descricao);
-        opcoes(sensor,inventario.filter(s=>!reservadas.some(e=>e.sensorId===s.id)),x=>String(x.id),x=>x.codigo+' · '+x.nome);area();controles();
+        const livres=portas.filter(p=>!reservadas.some(e=>e.porta.toLowerCase()===p.nome.toLowerCase()));
+        const arduino=livres.filter(p=>/arduino/i.test(p.descricao||''));
+        opcoes(porta,livres,x=>x.nome,x=>x.nome+' · '+x.descricao,()=>false,arduino.length===1?arduino[0]:null);
+        const reservado=s=>reservadas.find(e=>e.sensorId===s.id);
+        opcoes(sensor,inventario,x=>String(x.id),x=>x.codigo+' · '+x.nome+(reservado(x)?' — reservado em '+reservado(x).porta:!x.disponivel?' — '+x.motivo:''),x=>!x.disponivel||!!reservado(x));
+        const avisos=inventario.filter(s=>!s.disponivel||reservado(s)).map(s=>s.codigo+': '+(reservado(s)?'reservado em '+reservado(s).porta:s.motivo));
+        $('diagnostico').textContent=avisos.length?avisos.join(' | '):inventario.length?'Sensores disponíveis para conexão.':'Nenhum sensor compatível cadastrado. Abra Gestão de sensores.';
+        area();controles();
     }
     const cel=(tr,txt)=>{const td=document.createElement('td');td.textContent=txt;tr.append(td);return td;};
     function render(){
@@ -43,7 +49,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     async function dispositivos(){busy=true;controles();try{const d=await req('dispositivos');inventario=d.sensores;portas=d.portas;estados=await req('estado');carregado=true;$('msg').textContent='Lista atualizada.';}catch(e){$('msg').textContent=e.message;}finally{busy=false;render();}}
     async function agir(id){
         const e=estados.find(x=>String(x.sensorId)===id);if(!e||busy)return;
-        if(!e.solicitado){if([...porta.options].some(o=>o.value===e.porta))porta.value=e.porta;if([...sensor.options].some(o=>o.value===id))sensor.value=id;auto.checked=e.automatica;area();controles();porta.focus();return;}
+        if(!e.solicitado){if([...porta.options].some(o=>o.value===e.porta)&&!/arduino/i.test(portas.find(p=>p.nome===porta.value)?.descricao||''))porta.value=e.porta;if([...sensor.options].some(o=>o.value===id&&!o.disabled))sensor.value=id;auto.checked=e.automatica;area();controles();porta.focus();return;}
         busy=true;controles();try{await req(encodeURIComponent(id)+'/desconectar',{});estados=await req('estado');$('msg').textContent='Conexão desconectada. As demais permanecem ativas.';}catch(err){$('msg').textContent=err.message;}finally{busy=false;render();}
     }
     detectar.addEventListener('click',dispositivos);[porta,sensor,auto].forEach(x=>x.addEventListener('change',()=>{area();controles();}));

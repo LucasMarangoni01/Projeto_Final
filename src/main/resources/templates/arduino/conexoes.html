@@ -14,7 +14,8 @@
             <div><small>Velocidade</small><strong>9600 baud · 8N1</strong></div>
         </div>
         <p data-arduino-area class="fg-t-caption"></p>
-        <label><input type="checkbox" data-arduino-auto> Conectar automaticamente ao iniciar</label>
+        <div class="fg-arduino-diagnostico"><p data-arduino-diagnostico class="fg-t-caption"></p><a th:href="@{/sensores}">Gestão de sensores</a> · <a th:href="@{/flange/listagem}">Vincular às flanges</a></div>
+        <label class="fg-arduino-auto"><input type="checkbox" data-arduino-auto> Conectar automaticamente ao iniciar</label>
         <div class="fg-arduino-actions"><button type="button" class="fg-t-button fg-arduino-primary" data-arduino-conectar disabled>Conectar Arduino</button><p data-arduino-msg role="status"></p></div>
         <p class="fg-t-caption">Feche o Monitor Serial da Arduino IDE e qualquer ponte que esteja utilizando a mesma porta.</p>
     </section>
