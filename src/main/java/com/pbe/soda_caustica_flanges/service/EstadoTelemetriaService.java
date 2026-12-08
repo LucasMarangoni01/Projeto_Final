@@ -25,7 +25,14 @@ public class EstadoTelemetriaService {
     public static String faixa(String anterior,Integer aviso,Integer elevado,int valor){
         if(!FaixasAdc.validas(aviso,elevado))return "NAO_CONFIGURADO";
         if(valor>=elevado || ("ELEVADA".equals(anterior)&&valor>=elevado-FaixasAdc.HISTERESE))return "ELEVADA";
-        if(valor>=aviso || (("ATENCAO".equals(anterior)||"ELEVADA".equals(anterior))&&valor>=aviso-FaixasAdc.HISTERESE))return "ATENCAO";
+        if(valor>=aviso || ((FaixasAdc.nivel(anterior)>0)&&valor>=aviso-FaixasAdc.HISTERESE))return "ATENCAO";
+        return "ABAIXO_DO_LIMITE";
+    }
+    public static String faixaCinco(String anterior,Sensor s,int valor){
+        if(!s.possuiFaixasValidas())return "NAO_CONFIGURADO";
+        Integer[] limites={s.getTelemetriaLimiteAviso(),s.getTelemetriaLimiteAdvertencia(),s.getTelemetriaLimiteElevado(),s.getTelemetriaLimiteEmergencia()};
+        int antigo=FaixasAdc.nivel(anterior);
+        for(int i=3;i>=0;i--)if(limites[i]!=null&&(valor>=limites[i]||(antigo>=i+1&&valor>=limites[i]-FaixasAdc.HISTERESE)))return FaixasAdc.nome(i+1);
         return "ABAIXO_DO_LIMITE";
     }
     // Chamado dentro da transação que mantém lock do sensor.
@@ -38,9 +45,9 @@ public class EstadoTelemetriaService {
             registrarEvento(s,"SEM_COMUNICACAO".equals(anterior)?"COMUNICACAO_RESTABELECIDA":"COMUNICACAO_INICIADA",agora,valor);
         s.setTelemetriaEstado("CONECTADO");
         String antiga=s.getTelemetriaFaixa();
-        String nova=faixa("CONECTADO".equals(anterior)?antiga:null,s.getTelemetriaLimiteAviso(),s.getTelemetriaLimiteElevado(),valor);
-        if((!Objects.equals(antiga,nova) || (!"CONECTADO".equals(anterior) && ("ATENCAO".equals(nova)||"ELEVADA".equals(nova)))) && !"NAO_CONFIGURADO".equals(nova)
-                && (!"ABAIXO_DO_LIMITE".equals(nova)||"ATENCAO".equals(antiga)||"ELEVADA".equals(antiga)))
+        String nova=faixaCinco("CONECTADO".equals(anterior)?antiga:null,s,valor);
+        if((!Objects.equals(antiga,nova) || (!"CONECTADO".equals(anterior) && FaixasAdc.nivel(nova)>0)) && !"NAO_CONFIGURADO".equals(nova)
+                && (!"ABAIXO_DO_LIMITE".equals(nova)||FaixasAdc.nivel(antiga)>0))
             registrarEvento(s,"FAIXA_"+nova,agora,valor);
         s.setTelemetriaFaixa(nova);
     }
@@ -67,8 +74,17 @@ public class EstadoTelemetriaService {
         aplicarConfiguracao(s,aviso,elevado,LocalDateTime.now(),"CONFIGURACAO");
     }
     @Transactional
+    public void configurarCinco(Long id,Integer a,Integer w,Integer c,Integer e){
+        FaixasAdc.validarCinco(a,w,c,e);
+        Sensor s=sensores.findParaAlterar(id).orElseThrow(()->new IllegalArgumentException("Sensor não encontrado."));
+        if(s.isArquivado()||!s.isVinculoGerenciavel())throw new IllegalArgumentException("Sensor indisponível.");
+        String anterior=s.getTelemetriaFaixa();
+        s.configurarCinco(a,w,c,e);
+        reclassificar(s,anterior,LocalDateTime.now(),"CONFIGURACAO");
+    }
+    @Transactional
     public void restaurar(Long id){
-        configurar(id,FaixasAdc.ATENCAO_PADRAO,FaixasAdc.CRITICO_PADRAO);
+        configurarCinco(id,350,500,650,850);
     }
     @Transactional
     public void inicializarPadroes(){
@@ -84,13 +100,16 @@ public class EstadoTelemetriaService {
         if(Objects.equals(s.getTelemetriaLimiteAviso(),aviso)&&Objects.equals(s.getTelemetriaLimiteElevado(),elevado))return;
         String anterior=s.getTelemetriaFaixa();
         s.configurarFaixas(aviso,elevado);
+        reclassificar(s,anterior,agora,motivo);
+    }
+    private void reclassificar(Sensor s,String anterior,LocalDateTime agora,String motivo){
         // A configuração não é uma amostra: não cria leituras nem altera o horário de comunicação.
         if(!"CONECTADO".equals(comunicacao(s,agora)) || s.getUltimoValorBruto()<FaixasAdc.MINIMO
                 || s.getUltimoValorBruto()>FaixasAdc.MAXIMO){
             s.setTelemetriaFaixa(null);
             return;
         }
-        String nova=faixa(null,aviso,elevado,s.getUltimoValorBruto());
+        String nova=faixaCinco(null,s,s.getUltimoValorBruto());
         if(!Objects.equals(anterior,nova) &&
                 (!"ABAIXO_DO_LIMITE".equals(nova)||"ATENCAO".equals(anterior)||"ELEVADA".equals(anterior))){
             eventos.save(new EventoTelemetria(s,"FAIXA_"+nova,agora,s.getUltimoValorBruto(),motivo));

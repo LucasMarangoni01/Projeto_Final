@@ -785,3 +785,14 @@ html[data-theme="light"] .dash [data-visual-state="ADC_CRITICO"] .plant-node-sta
 html[data-theme=light] .dash .plant-flange[data-visual-state="ADC_CRITICO"] :is(.plant-node-name,.plant-node-status){fill:#991b1b!important}
 html[data-theme=light] .dash .dashboard-flange-card[data-visual-state="ADC_CRITICO"]{background:#ffe4e6!important;border-color:#b91c1c!important}
 @media(prefers-reduced-motion:reduce){.dash .plant-flange[data-visual-state="ADC_CRITICO"] :is(.plant-alert-wave,.plant-alert-halo,.plant-alert-glyph){opacity:1;animation:none!important}}
+
+/* Ondas de alerta ADC: o estado do backend é a única condição de ativação. */
+.dash .plant-flange[data-visual-state="ADC_EMERGENCIA"] .plant-alert-wave{opacity:1;stroke:#fb7185;animation:alert-ring 2.4s ease-out infinite}
+.dash .plant-flange[data-visual-state="ADC_EMERGENCIA"] .plant-alert-halo{opacity:1;stroke:#fb7185;animation:pulse-red 2.4s ease-in-out infinite}
+.dash .plant-flange[data-visual-state="ADC_EMERGENCIA"] .plant-alert-glyph{opacity:1;animation:none}
+.dash .plant-flange[data-visual-state="ADC_EMERGENCIA"] :is(.plant-node-name,.plant-node-status){fill:#fda4af!important;font-weight:900}
+html[data-theme=light] .dash .plant-flange[data-visual-state="ADC_EMERGENCIA"] :is(.plant-node-name,.plant-node-status){fill:#991b1b!important}
+html[data-theme=light] .dash .dashboard-flange-card[data-visual-state="ADC_EMERGENCIA"]{background:#ffe4e6!important;border-color:#b91c1c!important}
+@media(prefers-reduced-motion:reduce){.dash .plant-flange[data-visual-state="ADC_EMERGENCIA"] :is(.plant-alert-wave,.plant-alert-halo,.plant-alert-glyph){opacity:1;animation:none!important}}
+
+.dash .plant-flange[data-visual-state="ADC_EMERGENCIA"] .plant-status-ring{fill:#b91c1c!important;stroke:#fecaca!important}.dash .dashboard-flange-card[data-visual-state="ADC_EMERGENCIA"]{border-color:#ef4444!important;background:#7f1d1d33}.dash .plant-flange[data-visual-state="ADC_ADVERTENCIA"] .plant-status-ring{fill:#f97316!important;stroke:#fed7aa!important}.dash .dashboard-flange-card[data-visual-state="ADC_ADVERTENCIA"] .fc-dot{background:#f97316!important}.dash .dashboard-flange-card[data-visual-state="ADC_EMERGENCIA"] .fc-dot{background:#b91c1c!important}

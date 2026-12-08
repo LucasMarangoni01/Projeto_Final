@@ -3,7 +3,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const targets=[...document.querySelectorAll('[data-telemetria-flange]')];
     if(!panel&&!targets.length)return;
     const get=k=>panel?.querySelector('[data-t-'+k+']');
-    const labels={CONECTADO:'Conectado',AGUARDANDO_DADOS:'Aguardando dados',SEM_COMUNICACAO:'Sem comunicação',FAIXA_ATENCAO:'Faixa demonstrativa de atenção',FAIXA_ELEVADA:'Faixa demonstrativa elevada',FAIXA_ABAIXO_DO_LIMITE:'Retorno abaixo do limite demonstrativo',COMUNICACAO_INICIADA:'Comunicação iniciada',COMUNICACAO_INTERROMPIDA:'Comunicação interrompida',COMUNICACAO_RESTABELECIDA:'Comunicação restabelecida',ATENCAO:'Faixa de atenção',ELEVADA:'Faixa elevada',ABAIXO_DO_LIMITE:'Abaixo do limite demonstrativo',NAO_CONFIGURADO:'Faixas não configuradas'};
+    const labels={CONECTADO:'Conectado',AGUARDANDO_DADOS:'Aguardando dados',SEM_COMUNICACAO:'Sem comunicação',FAIXA_ADVERTENCIA:'Faixa de advertência',FAIXA_EMERGENCIA:'Faixa de emergência',ADVERTENCIA:'Advertência',EMERGENCIA:'Emergência',FAIXA_ATENCAO:'Faixa demonstrativa de atenção',FAIXA_ELEVADA:'Faixa demonstrativa elevada',FAIXA_ABAIXO_DO_LIMITE:'Retorno abaixo do limite demonstrativo',COMUNICACAO_INICIADA:'Comunicação iniciada',COMUNICACAO_INTERROMPIDA:'Comunicação interrompida',COMUNICACAO_RESTABELECIDA:'Comunicação restabelecida',ATENCAO:'Faixa de atenção',ELEVADA:'Faixa elevada',ABAIXO_DO_LIMITE:'Abaixo do limite demonstrativo',NAO_CONFIGURADO:'Faixas não configuradas'};
     const date=v=>v?new Date(v).toLocaleString('pt-BR'):'—';
     const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
     let selected=null,busy=false,active=[];
@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         const host=get('alerts');if(!host)return;
         host.replaceChildren(...list.map(a=>{
             const row=el('article',null,'fg-t-alert');row.dataset.gravidade=a.gravidade;row.dataset.ativo=String(a.situacao==='ATIVO');
-            row.append(el('strong',a.codigo+' · '+({CRITICO:'ADC crítico',ATENCAO:'ADC atenção',SEM_COMUNICACAO:'Sem comunicação',INFORMATIVO:'Informativo'}[a.gravidade]||a.gravidade)),
+            row.append(el('strong',a.codigo+' · '+({EMERGENCIA:'ADC emergência',ADVERTENCIA:'ADC advertência',CRITICO:'ADC crítico',ATENCAO:'ADC atenção',SEM_COMUNICACAO:'Sem comunicação',INFORMATIVO:'Informativo'}[a.gravidade]||a.gravidade)),
                 el('span',({ATIVO:'ATIVO',HISTORICO:'HISTÓRICO',RESOLUCAO_REGISTRADA:'RESOLUÇÃO REGISTRADA',RESOLVIDO:'RESOLVIDO',RECLASSIFICADO:'RECLASSIFICADO POR CONFIGURAÇÃO',FAIXA_ALTERADA:'FAIXA ALTERADA',HISTORICO_SEM_CONFIRMACAO:'HISTÓRICO · SEM CONFIRMAÇÃO'}[a.situacao]||a.situacao)),
                 el('span','Área: '+a.flanges.map(f=>f.nome).join(', ')),
                 el('span',(a.gravidade==='SEM_COMUNICACAO'?'Último ADC: ':'ADC: ')+(a.valor??'—')+' · '+date(a.horario)),
@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         svg.replaceChildren();
         [0,256,512,768,1023].forEach(v=>{const y=155-v/1023*140;svg.append(node('line',{x1:45,x2:625,y1:y,y2:y,stroke:'currentColor',opacity:'.15'}),node('text',{x:39,y:y+4,'text-anchor':'end','font-size':10,fill:'currentColor'},String(v)));});
         if(device&&Number.isInteger(device.limiteAviso)&&Number.isInteger(device.limiteElevado)){
-            for(const [limite,cor,rotulo] of [[device.limiteAviso,'#d6a326','Atenção'],[device.limiteElevado,'#ef4444','Crítico']]){
+            for(const [limite,cor,rotulo] of [[device.limiteAviso,'#d6a326','Atenção'],[device.limiteAdvertencia,'#f97316','Advertência'],[device.limiteElevado,'#ef4444','Crítico'],[device.limiteEmergencia,'#b91c1c','Emergência']].filter(x=>Number.isInteger(x[0]))){
                 const y=155-limite/1023*140;
                 svg.append(node('line',{x1:45,x2:625,y1:y,y2:y,stroke:cor,'stroke-dasharray':'5 4','stroke-width':1.5}),
                     node('text',{x:620,y:y-3,'text-anchor':'end','font-size':10,fill:cor},rotulo+' '+limite));
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         get('chart').dataset.faixa=device?.faixa||'';
         get('reading').dataset.faixa=device?.faixa||'';
         chart(d.historico,device);
-        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')),el('span',s.limiteAviso==null||s.limiteElevado==null?'Limites ADC não configurados':'Normal: 0–'+(s.limiteAviso-1)+' · Atenção: '+s.limiteAviso+'–'+(s.limiteElevado-1)+' · Crítico: '+s.limiteElevado+'–1023'));return row;}));
+        get('devices').replaceChildren(...d.sensores.map(s=>{const row=el('div',null,'fg-t-row'),status=el('span',labels[s.comunicacao],'fg-t-state');status.dataset.state=s.comunicacao;row.dataset.faixa=s.faixa||s.comunicacao;row.append(el('strong',s.codigo+' · '+s.nome),status,el('span','ADC '+(s.leitura??'—')),el('span',date(s.ultimaComunicacao)),el('span',labels[s.faixa]||'Faixa não avaliada'),el('span','Área: '+s.flanges.map(f=>f.nome).join(', ')),el('span',s.limiteAviso==null||s.limiteElevado==null?'Limites ADC não configurados':'Inícios ADC: atenção '+s.limiteAviso+' · advertência '+(s.limiteAdvertencia??'não definida')+' · crítico '+s.limiteElevado+' · emergência '+(s.limiteEmergencia??'não definida')));return row;}));
         get('events').replaceChildren(...d.eventos.map(e=>{const row=el('div',null,'fg-t-row');row.append(el('strong',labels[e.tipo]||e.tipo),el('span',date(e.horario)),el('span',e.valor==null?'':'ADC '+e.valor));if(e.motivo)row.append(el('span','Reclassificação por configuração'));return row;}));
         if(!d.eventos.length)get('events').append(el('p','Nenhum evento registrado nesta sessão.','fg-t-caption'));
         renderAlerts(d.alertas);

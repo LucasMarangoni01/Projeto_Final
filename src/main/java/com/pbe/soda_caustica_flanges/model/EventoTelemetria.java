@@ -14,6 +14,7 @@ public class EventoTelemetria {
     @Column(name="reconhecido_em") private LocalDateTime reconhecidoEm;
     @Column(name="reconhecido_por",length=200) private String reconhecidoPor;
     protected EventoTelemetria() {}
+    public String getReconhecidoPor(){return reconhecidoPor;}
     public LocalDateTime getReconhecidoEm(){return reconhecidoEm;}
     public void reconhecer(LocalDateTime quando,String por){
         if(reconhecidoEm==null){reconhecidoEm=quando;reconhecidoPor=por;}

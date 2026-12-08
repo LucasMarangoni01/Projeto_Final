@@ -97,6 +97,13 @@ public class Sensor {
     private Integer telemetriaLimiteAviso;
     @Column(name="telemetria_limite_elevado")
     private Integer telemetriaLimiteElevado;
+    @Column(name="telemetria_limite_advertencia") private Integer telemetriaLimiteAdvertencia;
+    @Column(name="telemetria_limite_emergencia") private Integer telemetriaLimiteEmergencia;
+    public Integer getTelemetriaLimiteAdvertencia(){return telemetriaLimiteAdvertencia!=null?telemetriaLimiteAdvertencia:FaixasAdc.advertencia(telemetriaLimiteAviso,telemetriaLimiteElevado);}
+    public Integer getTelemetriaLimiteEmergencia(){return telemetriaLimiteEmergencia!=null?telemetriaLimiteEmergencia:(java.util.Objects.equals(telemetriaLimiteAviso,350)&&java.util.Objects.equals(telemetriaLimiteElevado,650)?850:FaixasAdc.emergencia(telemetriaLimiteElevado));}
+    public void configurarCinco(Integer a,Integer w,Integer c,Integer e){
+        FaixasAdc.validarCinco(a,w,c,e);configurarFaixas(a,c);telemetriaLimiteAdvertencia=w;telemetriaLimiteEmergencia=e;
+    }
     public String getTelemetriaEstado(){return telemetriaEstado;}
     public void setTelemetriaEstado(String estado){telemetriaEstado=estado;}
     public String getTelemetriaFaixa(){return telemetriaFaixa;}
@@ -109,6 +116,9 @@ public class Sensor {
     public void configurarFaixas(Integer aviso,Integer elevado){
         FaixasAdc.validar(aviso,elevado);
         telemetriaLimiteAviso=aviso; telemetriaLimiteElevado=elevado;
+        telemetriaLimiteAdvertencia=FaixasAdc.advertencia(aviso,elevado);
+        telemetriaLimiteEmergencia=FaixasAdc.emergencia(elevado);
+        if(aviso==350&&elevado==650)telemetriaLimiteEmergencia=FaixasAdc.EMERGENCIA_PADRAO;
     }
     public void inicializarFaixasAdc() {
         if(isVinculoGerenciavel() && !possuiFaixasValidas())

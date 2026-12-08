@@ -45,8 +45,8 @@ public class PainelTelemetriaController {
             .body(new RelatorioCsvService().gerar(java.util.List.of("Sensor","Areas atualmente vinculadas","Faixa","Situacao","ADC","Horario","Ultima comunicacao","Descricao","Reconhecido em"),linhas));
     }
     @PostMapping("/sensores/telemetria/{id}")
-    public String configurar(@PathVariable Long id,@RequestParam(required=false) Integer aviso,@RequestParam(required=false) Integer elevado,RedirectAttributes ra){
-        try{estados.configurar(id,aviso,elevado);ra.addFlashAttribute("sucessoOperacao","Faixas ADC atualizadas.");}
+    public String configurar(@PathVariable Long id,@RequestParam(required=false) Integer aviso,@RequestParam(required=false) Integer elevado,@RequestParam(required=false) Integer advertencia,@RequestParam(required=false) Integer emergencia,RedirectAttributes ra){
+        try{estados.configurarCinco(id,aviso,advertencia,elevado,emergencia);ra.addFlashAttribute("sucessoOperacao","Faixas ADC atualizadas.");}
         catch(IllegalArgumentException e){ra.addFlashAttribute("erroOperacao",e.getMessage());}
         return "redirect:/sensores";
     }

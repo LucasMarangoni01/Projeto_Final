@@ -2,9 +2,9 @@
 (function () {
     'use strict';
 
-    const CRITICOS = new Set(['VAZAMENTO', 'SUSPEITA', 'DANIFICADA', 'CRITICO', 'ADC_CRITICO']);
+    const CRITICOS = new Set(['VAZAMENTO', 'SUSPEITA', 'DANIFICADA', 'CRITICO', 'ADC_CRITICO','ADC_EMERGENCIA']);
     const PROBLEMAS = new Set(['VAZAMENTO', 'SUSPEITA', 'DANIFICADA', 'CRITICO',
-        'FALHA_SENSOR', 'LEITURA_DESATUALIZADA', 'ATENCAO', 'ADC_ATENCAO', 'ADC_CRITICO']);
+        'FALHA_SENSOR', 'LEITURA_DESATUALIZADA', 'ATENCAO', 'ADC_ATENCAO','ADC_ADVERTENCIA', 'ADC_CRITICO','ADC_EMERGENCIA']);
     const CODIGOS = new Set([...PROBLEMAS, 'NORMAL', 'MANUTENCAO',
         'ADC_NORMAL', 'SEM_SENSOR', 'NAO_INSTALADO', 'AGUARDANDO_DADOS',
         'LEITURA_DESATUALIZADA', 'LEITURA_RECENTE', 'INTEGRACAO_PENDENTE']);
@@ -301,7 +301,7 @@
                 }
                 const totais = {
                     dashboardNormais: dados.estadosFlanges.filter(e=>['NORMAL','ADC_NORMAL'].includes(e.codigo)).length,
-                    dashboardAtencao: dados.estadosFlanges.filter(e=>['ATENCAO','ADC_ATENCAO'].includes(e.codigo)).length,
+                    dashboardAtencao: dados.estadosFlanges.filter(e=>['ATENCAO','ADC_ATENCAO','ADC_ADVERTENCIA'].includes(e.codigo)).length,
                     dashboardCriticas: dados.estadosFlanges.filter(e=>CRITICOS.has(e.codigo)).length,
                     dashboardSensoresTotal: Number(dados.totalSensores) || 0,
                     dashboardSensoresInstalados: Number(dados.totalSensoresInstalados) || 0,

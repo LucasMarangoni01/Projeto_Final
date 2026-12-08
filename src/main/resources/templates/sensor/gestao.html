@@ -179,19 +179,15 @@
                             <summary>Configurar faixas ADC</summary>
                             <form class="fg-t-config" data-adc-form th:action="@{/sensores/telemetria/{id}(id=${sensor.id})}" method="post">
                                 <small>Parâmetros experimentais do protótipo, não limites industriais.</small>
-                                <div class="fg-t-range-grid" aria-label="Faixas ADC de 0 a 1023">
-                                    <span></span><small>Mínimo</small><small>Máximo</small>
-                                    <strong class="fg-t-range-normal">Normal</strong>
-                                    <input type="number" value="0" readonly aria-label="Mínimo normal">
-                                    <input type="number" data-adc-normal-max min="19" max="1001" required aria-label="Máximo normal" th:value="${(sensor.telemetriaLimiteAviso ?: 350) - 1}">
-                                    <strong class="fg-t-range-warning">Atenção</strong>
-                                    <input type="number" name="aviso" min="20" max="1002" required aria-label="Mínimo atenção" th:value="${sensor.telemetriaLimiteAviso ?: 350}">
-                                    <input type="number" data-adc-warning-max min="40" max="1022" required aria-label="Máximo atenção" th:value="${(sensor.telemetriaLimiteElevado ?: 650) - 1}">
-                                    <strong class="fg-t-range-critical">Crítico</strong>
-                                    <input type="number" name="elevado" min="41" max="1023" required aria-label="Mínimo crítico" th:value="${sensor.telemetriaLimiteElevado ?: 650}">
-                                    <input type="number" value="1023" readonly aria-label="Máximo crítico">
+                                <div class="fg-t-range-grid" aria-label="Faixas ADC">
+                                    <span>Faixa</span><small>Início ADC</small><small>Fim ADC</small>
+                                    <strong>Normal</strong><span>0</span><output data-adc-end="aviso"></output>
+                                    <strong>Atenção</strong><input name="aviso" type="number" required min="20" max="1023" th:value="${sensor.telemetriaLimiteAviso}" aria-label="Início atenção"><output data-adc-end="advertencia"></output>
+                                    <strong>Advertência</strong><input name="advertencia" type="number" required min="20" max="1023" th:value="${sensor.telemetriaLimiteAdvertencia}" aria-label="Início advertência"><output data-adc-end="elevado"></output>
+                                    <strong>Crítico</strong><input name="elevado" type="number" required min="20" max="1023" th:value="${sensor.telemetriaLimiteElevado}" aria-label="Início crítico"><output data-adc-end="emergencia"></output>
+                                    <strong>Emergência</strong><input name="emergencia" type="number" required min="20" max="1023" th:value="${sensor.telemetriaLimiteEmergencia}" aria-label="Início emergência"><span>1023</span>
                                 </div>
-                                <small>Limites vizinhos se ajustam juntos. Histerese de 20 ADC para evitar oscilações; os inícios precisam ter distância mínima de 21.</small>
+                                <small>Faixas contínuas. Distância mínima de 21 ADC entre inícios; histerese de 20 ADC. Se os limites antigos não comportarem cinco faixas, ajuste-os.</small>
                                 <small data-adc-error role="status"></small>
                                 <button class="fg-t-button" type="submit">Salvar faixas</button>
                             </form>

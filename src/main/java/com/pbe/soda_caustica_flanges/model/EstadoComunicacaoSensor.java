@@ -96,8 +96,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
                 else if (amostra.isBefore(agora.minusSeconds(60)) || amostra.isAfter(agora.plusSeconds(5))) semAtualizacao++;
                 else {
                     String faixa = sensor.getTelemetriaFaixa();
-                    if ("ELEVADA".equals(faixa)) gravidadeAdc = 2;
-                    else if ("ATENCAO".equals(faixa)) gravidadeAdc = Math.max(gravidadeAdc, 1);
+                    if (FaixasAdc.nivel(faixa)>0) gravidadeAdc=Math.max(gravidadeAdc,FaixasAdc.nivel(faixa));
                     else if (!"ABAIXO_DO_LIMITE".equals(faixa)) todosAvaliados = false;
                 }
                 continue;
@@ -124,7 +123,7 @@ public record EstadoComunicacaoSensor(String codigo, String rotulo,
         if (gravidadeAdc > 0) {
             return new EstadoComunicacaoSensor("LEITURA_RECENTE", "ONLINE",
                     "Faixa ADC observada na área vinculada; não identifica vazamento ou flange de origem.",
-                    gravidadeAdc == 2 ? 70 : 45, gravidadeAdc == 2 ? "ADC_CRITICO" : "ADC_ATENCAO");
+                    switch(gravidadeAdc){case 4->80;case 3->70;case 2->60;default->45;}, switch(gravidadeAdc){case 4->"ADC_EMERGENCIA";case 3->"ADC_CRITICO";case 2->"ADC_ADVERTENCIA";default->"ADC_ATENCAO";});
         }
         // Precedência: um dispositivo com histórico desatualizado não deve
         // aparecer como se nunca tivesse transmitido.

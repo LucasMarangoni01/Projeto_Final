@@ -19,24 +19,17 @@ document.addEventListener("DOMContentLoaded", function () {
     filtro?.addEventListener("change",filtrar);
     filtrar();
     for(const form of document.querySelectorAll('[data-adc-form]')){
-        const aviso=form.querySelector('[name=aviso]'),elevado=form.querySelector('[name=elevado]');
-        const normalMax=form.querySelector('[data-adc-normal-max]'),atencaoMax=form.querySelector('[data-adc-warning-max]');
+        const campos=['aviso','advertencia','elevado','emergencia'].map(n=>form.elements[n]);
         const erro=form.querySelector('[data-adc-error]');
-        const numero=e=>e.value===''?NaN:Number(e.value);
         function validar(){
-            const a=numero(aviso),c=numero(elevado);
-            const ok=Number.isInteger(a)&&Number.isInteger(c)&&a>=20&&c<=1023&&c-a>=21;
-            erro.textContent=ok?'Faixas contínuas, sem sobreposição.':'Informe limites válidos e separados por pelo menos 21 ADC.';
-            elevado.setCustomValidity(ok?'':erro.textContent);
-            return ok;
+            const v=campos.map(c=>c.value===''?NaN:Number(c.value));
+            const ok=v.every(Number.isInteger)&&v[0]>=20&&v[3]<=1023&&v.slice(1).every((n,i)=>n-v[i]>=21);
+            campos.forEach((c,i)=>{form.querySelector('[data-adc-end="'+c.name+'"]').textContent=Number.isFinite(v[i])?v[i]-1:'—';});
+            erro.textContent=ok?'Faixas válidas.':'Quatro inícios crescentes, separados por pelo menos 21 ADC.';
+            campos[3].setCustomValidity(ok?'':erro.textContent);return ok;
         }
-        function vincular(min,max){
-            min.addEventListener('input',()=>{max.value=min.value===''?'':Number(min.value)-1;validar();});
-            max.addEventListener('input',()=>{min.value=max.value===''?'':Number(max.value)+1;validar();});
-        }
-        vincular(aviso,normalMax);vincular(elevado,atencaoMax);
-        form.addEventListener('submit',e=>{if(!validar()){e.preventDefault();form.reportValidity();}});
-        validar();
+        campos.forEach(c=>c.addEventListener('input',validar));
+        form.addEventListener('submit',e=>{if(!validar()){e.preventDefault();form.reportValidity();}});validar();
     }
     let consultando = false;
     async function atualizarEstados() {
@@ -55,7 +48,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (comunicacao) { comunicacao.textContent = estado.comunicacao; comunicacao.classList.add("fg-t-state"); comunicacao.dataset.state = estado.comunicacao === "Online" ? "CONECTADO" : estado.comunicacao === "Aguardando dados" ? "AGUARDANDO_DADOS" : estado.comunicacao === "Sem comunicação" ? "SEM_COMUNICACAO" : ""; }
                 if (instalacao) instalacao.textContent = estado.instalacao;
                 if (amostra) amostra.textContent = estado.valorBruto == null ? "" :
-                    "Última amostra bruta: " + estado.valorBruto + " · " + new Date(estado.ultimaAmostra).toLocaleString("pt-BR") + (estado.faixa ? " · " + ({ATENCAO:"ADC atenção",ELEVADA:"ADC crítico",ABAIXO_DO_LIMITE:"ADC normal",NAO_CONFIGURADO:"Sem limites"}[estado.faixa] || "") : "");
+                    "Última amostra bruta: " + estado.valorBruto + " · " + new Date(estado.ultimaAmostra).toLocaleString("pt-BR") + (estado.faixa ? " · " + ({ATENCAO:"ADC atenção",ELEVADA:"ADC crítico",ADVERTENCIA:"ADC advertência",EMERGENCIA:"ADC emergência",ABAIXO_DO_LIMITE:"ADC normal",NAO_CONFIGURADO:"Sem limites"}[estado.faixa] || "") : "");
                 if(amostra) amostra.dataset.faixa=estado.faixa||"";
             }
         } catch (_) {

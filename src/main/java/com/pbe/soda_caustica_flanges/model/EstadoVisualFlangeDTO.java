@@ -48,6 +48,10 @@ public record EstadoVisualFlangeDTO(
             return estado(flange, "CRITICO", "ESTADO CRÍTICO",
                     "Status crítico cadastrado; motivo não confirmado no monitoramento.", 85, false);
         }
+        if ("ADC_EMERGENCIA".equals(disponibilidade.monitoramento()))
+            return estado(flange,"ADC_EMERGENCIA","ADC EMERGÊNCIA","Maior faixa experimental da área; não comprova vazamento.",80,true);
+        if ("ADC_ADVERTENCIA".equals(disponibilidade.monitoramento()))
+            return estado(flange,"ADC_ADVERTENCIA","ADC ADVERTÊNCIA","Faixa ambiental de advertência.",60,true);
         if ("ADC_CRITICO".equals(disponibilidade.monitoramento()))
             return estado(flange, "ADC_CRITICO", "ADC CRÍTICO",
                     "Leitura ambiental acima da faixa crítica configurada na área vinculada; não confirma vazamento.",70,true);
