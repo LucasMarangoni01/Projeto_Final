@@ -39,4 +39,20 @@ class ConexaoArduinoServiceTest {
             verify(telemetria,times(2)).receberSerialLocal(eq(2L),eq("admin"),eq("hash2"),eq(125),anyString(),anyLong());
         }finally{service.encerrar();}
     }
+    @Test void recuperaPreferenciasAntigasSemAbrirPortasDesativadas(){
+        var portas=mock(PortasArduino.class);var auth=mock(AutorizacaoSerialService.class);
+        var telemetria=mock(TelemetriaBancadaService.class);var configs=mock(ConfiguracaoSerialRepository.class);
+        var legado=new com.pbe.soda_caustica_flanges.model.ConfiguracaoSerial("COM3",10L,"admin",false);
+        var segundo=new com.pbe.soda_caustica_flanges.model.ConfiguracaoSerial(2L,"COM4",20L,"admin",false);
+        when(configs.findAll()).thenReturn(List.of(legado,segundo));
+        var service=new ConexaoArduinoService(portas,auth,telemetria,configs);
+        try{
+            service.run(null);
+            assertEquals(2,service.resumo().desconectados());
+            assertEquals(List.of(10L,20L),service.estados().stream().map(ConexaoArduinoService.Estado::sensorId).toList());
+            verifyNoInteractions(portas,telemetria,auth);
+            service.desconectar(10L);
+            verify(configs).save(argThat(c->c.getId().equals(1L)&&c.getSensorId().equals(10L)&&!c.isAutomatica()));
+        }finally{service.encerrar();}
+    }
 }
