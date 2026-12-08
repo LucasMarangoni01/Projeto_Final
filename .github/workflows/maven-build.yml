@@ -41,6 +41,7 @@ jobs:
           node --check src/main/resources/static/sensor.js
           node --check src/main/resources/static/js/telemetria.js
           node --check src/main/resources/static/js/emergencia-adc.js
+          node --check src/main/resources/static/js/conexao-arduino.js
           node --test scripts/test-emergencia-adc.cjs
 
       - name: Compile and verify project
